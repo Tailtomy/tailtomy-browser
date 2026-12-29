@@ -14,7 +14,14 @@ We cannot guarantee that it will always work correctly or be secure. Please use 
 
 Before setup or streaming, accept this notice in the dashboard or an interactive terminal. Acceptance is stored per user on this PC and is required again if the notice changes.
 
-Without a display, run `.\TailtomyBrowser-cli.exe setup` on Windows or `./tailtomy-browser setup` on Linux. Review the notice and enter `y` if you agree. Replace `setup` with `start` to stream. See [settings and commands](SETTINGS.md).
+Without a display, run `.\TailtomyBrowser-cli.exe setup` on Windows or `./tailtomy-browser setup` on Linux. Review the notice and enter `y` if you agree.
+
+After setup, replace `setup` in the same command with the option for your connection. These steps assume automatic sharing is off (the default). If you enable `AutoShare`, `start` also starts sharing.
+
+- **To connect from your phone**, set up Tailscale on both devices and check who can connect as described in “First connection” below. Run `start --share` and confirm to share just this session.
+- **To use the player only on this PC**, run `auth set` first to set a streaming username and password, then run `start`.
+
+Keep the terminal open while streaming. Press `Ctrl+C` to stop. See [settings and commands](SETTINGS.md) for details.
 
 ## Downloads
 
