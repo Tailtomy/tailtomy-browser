@@ -1,0 +1,17 @@
+schema: 1
+id: planner
+revision: 1
+title: Tasks and goals
+profile:
+  name: My planner
+  pages:
+    - {id: daily, kind: task, title: Daily, cycle: day}
+    - {id: weekly, kind: task, title: Weekly, cycle: week}
+    - {id: skills, kind: growth, title: Skills}
+    - {id: projects, kind: growth, title: Projects}
+    - {id: links, kind: bookmark, title: Resources}
+items:
+  - {id: read, kind: task, pageId: daily, title: Read, target: 3}
+  - {id: review, kind: task, pageId: weekly, title: Review the week}
+  - {id: lang, kind: growth, pageId: skills, title: English, stage: Beginner, goal: Intermediate}
+  - {id: website, kind: growth, pageId: projects, title: Website, stage: Draft, goal: Published}

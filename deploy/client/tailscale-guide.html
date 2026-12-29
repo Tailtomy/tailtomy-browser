@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailscale 事前準備 | Tailtomy Browser</title>
+<style>
+body{background:#101722;color:#e8f0fa;font:16px/1.8 system-ui,sans-serif;margin:0 auto;max-width:660px;padding:32px 22px}
+a,small{color:#75e4cb}h1{font-size:26px}h2{font-size:19px;margin-top:30px;border-top:1px solid #324155;padding-top:18px}
+p,li{color:#c5d4e6}strong{color:#ffcd96}li{margin-bottom:12px}ol{padding-left:24px}
+</style>
+<main><small>Tailtomy Browser　/　スマホ共有</small>
+<h1>Tailscale の事前準備</h1>
+<p>PCだけで試す場合は準備不要です。外出先から使う場合は、PCとスマホをTailscaleの同じプライベートネットワーク（tailnet）に接続します。ルーターのポート開放やFunnelは不要です。</p>
+<h2>1　PCとスマホをつなぐ</h2>
+<ol><li><a href="https://tailscale.com/download" rel="noreferrer">公式ダウンロード</a>からPCに導入します。Windowsは標準の場所にWindows版を入れます。Linuxはホスト側に導入し、/usr/bin/tailscale が使える状態にします。</li>
+<li>PCでTailscaleにログインします。初めての方は<a href="https://tailscale.com/kb/1017/install" rel="noreferrer">公式の初期設定</a>に従いアカウントを作成します。既に接続済みなら再登録は不要です。</li>
+<li>スマホにもTailscaleアプリを入れ、同じアカウントでログインします。VPN構成を許可して接続し、端末一覧にPCが表示されるか確認します。参加先が複数ある場合はPCと同じものを選びます。</li></ol>
+<h2>Linux での共有準備</h2>
+<p>新規 Ubuntu 24.04 では展開先で <code>bash ./setup-ubuntu.sh tailscale</code> を実行できます。未ログインなら <code>sudo tailscale up</code> で認証し、再診断します。</p>
+<p>管理画面から共有を操作するには、このPC上での操作権限が必要です。operator が未設定で権限を付与してよい場合のみ、アプリと同じユーザーの端末で <code>sudo tailscale set --operator="$(id -un)"</code> を実行します。このPCの Tailscale 設定全般を変更できるようになります。別の operator は上書きしません。元が未設定の場合は共有を停止してから <code>sudo tailscale set --operator=</code> で解除できます。PC内だけなら設定不要です。</p>
+<h2>2　PCで共有範囲を確認する</h2>
+<p>Tailtomy Browserの「接続管理」で自動診断を確認します。スマホの表示はオンライン端末の目安です。本人の端末かどうかや、アクセス許可までは判定できません。</p>
+<p>管理者は<a href="https://login.tailscale.com/admin/dns" rel="noreferrer">DNS設定</a>でMagicDNSとHTTPSを確認してください。HTTPS Certificates で Enable HTTPS を選択します。Disable HTTPS と表示された場合はすでに有効です。<strong>証明書を発行するとPCのTailscale名が公開ログに残ります。</strong>名前に個人情報を含めないでください。</p>
+<p>通常版は<a href="https://tailscale.com/kb/1312/serve" rel="noreferrer">Tailscale Serve</a>でPCのTCP 18081を使います。接続可能な他の端末も共有先です。アクセス制限がある場合は管理者に利用端末から対象PCのこのポートだけを相談してください。既存のServe設定があると共有を開始しません。ほかのサービスの設定を消さないでください。</p>
+<h2>3　QRコードから開く</h2>
+<p>配信用のIDとパスワードを使う設定を推奨します。「Tailscaleのみ」では接続を許可された端末が記録の編集や配信操作もできます。PCで配信を開始して映像を確認し、共有に同意してQRコードを表示します。スマホのカメラで読み取り、Safariなどで開きます。</p>
+<p>接続できないときは、スマホのVPN接続、端末承認、HTTPSの許可、PCでServeを操作する権限を確認し、「再診断」を押してください。外出前にWi-Fiを切って表示とタップを試します。通常版の「共有だけ停止」でPC配信を残して共有を終了できます。</p>
+<p>Linuxの専用ブラウザで公開サイトを開くには起動時に公開サイトへの接続を許可します。スマホからの接続許可とは別の設定です。</p>
+</main></html>

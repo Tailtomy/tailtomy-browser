@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "starter",
+  "title": "はじめてのリスト",
+  "revision": 1,
+  "items": [
+    {
+      "id": "daily",
+      "kind": "task",
+      "title": "受信箱の確認",
+      "cycle": "day",
+      "priority": "高",
+      "target": 1
+    },
+    {
+      "id": "review",
+      "kind": "task",
+      "title": "資料のレビュー",
+      "cycle": "day",
+      "target": 3
+    },
+    {
+      "id": "week",
+      "kind": "task",
+      "title": "週の計画",
+      "cycle": "week",
+      "target": 1
+    },
+    {
+      "id": "guide",
+      "kind": "growth",
+      "title": "ガイドを公開する",
+      "stage": "下書き",
+      "goal": "公開",
+      "needs": "図版 | 2 | Design"
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "title": "図版",
+      "target": 10
+    },
+    {
+      "id": "exchange",
+      "kind": "exchange",
+      "title": "定期契約の確認",
+      "cycle": "month",
+      "target": 1
+    },
+    {
+      "id": "event",
+      "kind": "event",
+      "title": "チームレビュー"
+    },
+    {
+      "id": "top",
+      "kind": "bookmark",
+      "title": "サンプルサイト",
+      "url": "https://example.org/"
+    }
+  ],
+  "profile": {
+    "name": "作業用ブラウザ",
+    "homeLabel": "サンプルサイト",
+    "homeUrl": "https://example.org/",
+    "startUrl": "",
+    "position": "bottom",
+    "dailyResetHour": 0,
+    "intervalSeconds": 5,
+    "frameCount": 4,
+    "shortcuts": [],
+    "region": {
+      "left": 0,
+      "top": 0,
+      "right": 100,
+      "bottom": 100,
+      "matchPercent": 75
+    }
+  }
+}

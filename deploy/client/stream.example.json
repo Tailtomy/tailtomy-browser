@@ -1,0 +1,17 @@
+{
+  "Width": 1208,
+  "Height": 2046,
+  "FPS": 60,
+  "Mbps": 8,
+  "Scale": 100,
+  "Codec": "h264enc",
+  "Encoding": "cpu",
+  "Audio": false,
+  "AuthMode": "tailscale",
+  "UserID": "rbr",
+  "StartURL": "",
+  "AutoStart": false,
+  "AutoShare": false,
+  "OpenDashboard": true,
+  "Online": false
+}

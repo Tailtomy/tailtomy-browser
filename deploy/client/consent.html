@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="{{logo}}"><title>Tailtomy Browser</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101722;color:#eff5fc;font:16px/1.7 system-ui,sans-serif}
+main{max-width:740px;padding:clamp(16px,4vw,36px);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-size:20px;letter-spacing:.04em}header span{color:#75e4cb}
+section{margin-top:22px;background:#1a2534;border:1px solid #324155;border-radius:18px;padding:clamp(18px,4vw,32px)}
+h1{font-size:24px;line-height:1.35;margin:0 0 18px}p{font-size:15px;color:#cad7e6;margin:12px 0}
+label{display:flex;align-items:flex-start;gap:12px;border-top:1px solid #415067;padding-top:20px;margin:22px 0 8px;font-weight:600;cursor:pointer}
+input{flex:none;width:21px;height:21px;margin:3px 0;accent-color:#75e4cb}
+footer{margin-top:24px}
+button{cursor:pointer;background:#75e4cb;color:#112632;border:1px solid transparent;font:600 15px system-ui;padding:13px 18px;border-radius:10px}
+.secondary{background:transparent;color:#dbe7f6;border-color:#52657c}#language{padding:9px 14px}
+button:disabled{cursor:default;background:#384759;color:#bccadc}#error{color:#ffc3b7}
+@media(max-width:520px){footer{flex-direction:column;align-items:stretch}}
+header b img{vertical-align:middle;margin-right:8px}@media(max-width:440px){header b{font-size:16px;letter-spacing:0}header b img{width:28px;height:28px;margin-right:5px}}
+</style>
+<main>
+<header><b><img src="{{logo}}" width="36" height="36" alt="">Tailtomy<span> Browser</span></b><button id="language" class="secondary">English</button></header>
+<section id="policy">
+<h1>ご利用にあたって</h1>
+<p>Tailtomy Browser は無償で提供されるオープンソースソフトウェアです。</p>
+<p>動作の完全性や安全性を保証するものではありません。ご利用にあたっては、ご自身の判断と責任のもとでお使いください。</p>
+<label><input id="agree" type="checkbox" autocomplete="off">上記の内容を確認し、同意します。</label>
+<p id="error" role="alert"></p>
+<footer><button id="decline" class="secondary">終了する</button><button id="continue" disabled>同意して始める</button></footer>
+</section>
+<section id="closed" hidden>アプリを終了しました。このタブを閉じてください。</section>
+</main>
+<script src="/consent.js"></script>
+</html>

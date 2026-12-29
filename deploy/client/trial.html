@@ -1,0 +1,30 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>Tailtomy Browser</title>
+<style>
+body{background:#101924;color:#e6eff6;font:4vw system-ui;text-align:center;margin:20vh 0}
+strong{color:#60dfc1}p{font:12vw monospace}button{font:inherit;padding:3vw 5vw;border:0;border-radius:3vw;background:#60dfc1;color:#101924}
+#language{position:absolute;right:4vw;top:3vw;background:none;color:#60dfc1}
+</style>
+<strong>Tailtomy Browser</strong> <span></span>
+<p>00:00</p><button id="tap"></button>
+<button id="motion"></button><button id="language"></button><script>
+const start=Date.now(), tap=document.querySelector('#tap'), motion=document.querySelector('#motion'), lang=document.querySelector('#language');
+let n=0,ja=/^ja/i.test(navigator.language),stopped=false;
+function render(){
+ document.documentElement.lang=ja?'ja':'en';
+ document.querySelector('span').textContent=ja?'接続テスト':'Connection test';
+ lang.textContent=ja?'English':'日本語';
+ tap.textContent=ja?(n?'タップ '+n+' 回':'タップで確認'):(n?'Taps: '+n:'Tap to test');
+ motion.textContent=motion.disabled?(ja?'約60秒後に静止します':'Stops after about 60s'):stopped?(ja?'静止中':'Stopped'):(ja?'停止検知テスト':'Test stop detection');
+}
+lang.onclick=()=>{ja=!ja;render()};
+motion.onclick=function(){
+ this.disabled=true;render();let ticks=0;
+ const id=setInterval(()=>{document.body.style.background=++ticks%2?'#394e6a':'#101924';if(ticks===20){clearInterval(id);stopped=true;this.disabled=false;render()}},3000);
+};
+tap.onclick=()=>{n++;render()};
+render();
+setInterval(()=>{
+ const s=Math.floor((Date.now()-start)/1000);
+ document.querySelector('p').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':');
+},250)
+</script></html>

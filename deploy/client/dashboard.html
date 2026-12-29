@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ja" data-platform="{{platform}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="{{logo}}"><title>接続管理 | Tailtomy Browser</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101722;color:#f5f7fb;font:16px/1.65 system-ui,sans-serif}
+main{max-width:940px;padding:6vh 28px;margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{border-bottom:1px solid #303c4b;padding-bottom:20px}b{font-size:20px;letter-spacing:.04em}b span,small{color:#75e4cb}
+small{font:bold 12px system-ui;letter-spacing:.12em}h1{font-size:30px;margin:32px 0 20px}h2{font-size:21px;margin:6px 0 12px}
+section{background:#1a2534;border:1px solid #324155;border-radius:18px;margin-bottom:18px;padding:26px}
+p,footer{color:#b9c8da;margin:10px 0;font-size:15px}footer{font-size:13px}
+a,button{display:inline-block;text-align:center;cursor:pointer;color:#112632;background:#75e4cb;padding:12px 20px;text-decoration:none;border:none;border-radius:10px;font:bold 15px system-ui}
+a:hover,button:hover{filter:brightness(1.1)}button:disabled{cursor:default;background:#384759;color:#a9bbcf}
+#state{background:#273547;color:#c2d2e5;border-radius:40px;padding:5px 14px;font-size:13px}#state.on{background:#133e3b;color:#86f5dc}
+.grid{display:grid;grid-template-columns:252px 1fr;gap:32px;align-items:center}
+#box{display:grid;place-items:center;aspect-ratio:1;border-radius:12px;background:#111b28;color:#94a9c4;border:1px solid #344357;overflow:hidden}
+img{width:100%;display:block} [hidden]{display:none!important}
+input{width:100%;background:#111b28;border:1px solid #3a4c62;border-radius:8px;color:white;padding:12px;font:15px monospace;margin:8px 0 12px}
+.grid div{min-width:0}#feedback{font-size:14px;margin-left:12px}
+@media(max-width:670px){main{padding:22px 16px}.grid{grid-template-columns:1fr;gap:16px}#box{width:min(100%,260px);margin:auto}.row{align-items:stretch;flex-direction:column}section{padding:18px}}
+button.secondary{background:#2a3b50;color:#e1ebf7}button.danger{background:transparent;border:1px solid #52657c;color:#f5f7fb}
+#setup,#install,#message{max-width:610px;margin:40px auto}
+input[type=password],input[type=text]{padding:15px 12px;font-size:17px}
+label{font-weight:600}label.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer;color:#dce8f5;line-height:1.8;margin:16px 0}
+input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#75e4cb;margin:4px 0}
+#setup button,#install button{width:100%}#setup p{font-size:14px}#error,#notice,#risk,#scope{color:#ffcd96;overflow-wrap:anywhere}
+#close{font-size:14px;padding:9px 16px;white-space:nowrap}
+#end{border-top:1px solid #324155;padding-top:20px;margin-top:28px}
+#consent{max-width:600px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #b9fdee;outline-offset:3px}
+nav{display:flex;gap:8px;margin:22px 0 18px}nav button{background:transparent;color:#b9c8da;border:1px solid transparent}
+nav button[aria-pressed=true]{background:#223a40;color:#88f8dc;border-color:#397165}
+#settings h1{margin:0 0 5px}#settings p{font-size:14px}#settings section{padding:22px}
+#profiles,.fields{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0}
+#profiles button{border:1px solid #445773;color:#edf6ff;background:#101b29;text-align:left;line-height:1.7;padding:15px}
+#profiles button[aria-pressed=true]{border-color:#75e4cb;background:#183a3b;color:#91f7dd}
+#profiles span{display:block;font:13px/1.8 system-ui;color:#bed0de}
+.fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 22px}
+.fields label{font-size:14px;color:#cfdeec}
+.fields input,.fields select{display:block;width:100%;min-height:44px;margin:6px 0 0;background:#101b29;border:1px solid #43566b;color:#edf6ff;border-radius:9px;font:16px system-ui;padding:8px 12px}
+select:focus-visible,summary:focus-visible{outline:2px solid #75e4cb}
+summary{cursor:pointer;padding:12px 0;font-weight:bold}details{border-top:1px solid #324155}
+#saveNote,#savedHint{color:#91f7dd}#saveNote.warn,#savedHint.warn{color:#ffcb8a}
+#summary{font-size:14px;color:#bed0de;margin:0 0 16px}
+#bar{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:650px){#profiles,.fields{grid-template-columns:1fr}#profiles button{padding:10px 14px}#profiles span{display:inline;margin-left:10px}#bar button{flex:1}nav button{flex:1;padding:10px}}
+#checks p{display:grid;grid-template-columns:8em 1fr;gap:6px;border-top:1px solid #324155;padding-top:8px;font-size:14px}
+#checks strong{color:#75e4cb}#checks .warn{color:#ffcd96}
+#diagnosis a{background:none;color:#75e4cb;padding:4px 0;text-decoration:underline}
+#recheck{white-space:nowrap;padding:9px 14px}
+#pc{max-width:660px;margin:24px auto}
+#pc h1{font-size:24px;margin:8px 0;line-height:1.45}
+#pc details{margin-top:18px}
+#pc.compact{margin:16px auto 0;padding:0 20px;max-width:610px}
+#pc.compact details{border:0;margin:0}
+#pc summary{color:#75e4cb;font-size:15px}
+#pcChecks p{display:grid;grid-template-columns:8.5em 1fr;gap:8px;font-size:14px;padding:9px 0;margin:0;border-top:1px solid #324155}
+#pcChecks strong{color:#75e4cb}#pcChecks .warn{color:#ffcd96}
+#pc .row{gap:10px;margin:14px 0}
+#pcCommand{margin:0;min-width:0;font-size:14px}
+#pc button{white-space:nowrap}#pc a{background:none;color:#b9c8da;padding:0;font-size:14px;text-decoration:underline}
+#pcPackages{overflow-wrap:anywhere;color:#e1ebf7;background:#111b28;padding:12px;border-radius:8px}
+#pcProvision,#pcInstall,#pcContinue{width:100%;margin:8px 0}
+@media(max-width:460px){#pcChecks p{grid-template-columns:1fr;gap:0}}
+#tsHelp img{width:164px;height:164px;border-radius:12px;flex:none}
+#tsHelp h2{font-size:16px;margin:12px 0 0}
+#tsHelp p,#tsOffer p{font-size:14px}
+#tsHelp summary,#tsResult{color:#75e4cb}
+#tsOffer{padding:2px 0 12px}
+.httpsSteps{padding-left:1.6em;margin:18px 0}
+.httpsSteps li{padding-left:6px;margin:0 0 20px}
+.httpsSteps li::marker,#httpsReady{color:#75e4cb;font-weight:bold}
+.httpsSteps strong{color:#f5f7fb}
+.httpsSteps code,.httpsSteps kbd{background:#101722;border-radius:4px;padding:2px 5px;color:#99efd9;overflow-wrap:anywhere}
+.httpsSteps .httpsWarning{border-left:3px solid #ffcd96;color:#ffdbb4;padding-left:12px;font-size:14px}
+#httpsHint:empty{display:none}
+#language{padding:6px 10px;font-size:13px;background:transparent;color:#89eddb;border:1px solid #395062}
+header{flex-wrap:wrap;gap:8px}header b{margin-right:auto}html[lang=en] button{white-space:normal;overflow-wrap:anywhere}
+html[data-platform="LINUX"] .windows-only,html[data-platform="WINDOWS"] .linux-only{display:none!important}
+#linuxAccess{margin:16px 0;border-left:3px solid #ffcd96;padding-left:16px}
+#linuxCommand{margin:0;min-width:0;font:14px monospace}
+#pcGuide,#linuxDetail{overflow-wrap:anywhere}
+#pc .row{flex-wrap:wrap}
+#pcShell input{flex:1 1 190px}
+header b img{vertical-align:middle;margin-right:8px}@media(max-width:440px){header b{font-size:16px;letter-spacing:0}header b img{width:28px;height:28px;margin-right:5px}}
+</style>
+<main>
+<header><b><img src="{{logo}}" width="36" height="36" alt="">Tailtomy<span> Browser</span></b><span id="state" role="status">接続中</span><button type="button" id="language">English</button></header>
+<nav id="tabs" hidden><button id="homeTab" aria-pressed="true">接続管理</button><button id="settingsTab" aria-pressed="false">配信設定</button></nav>
+<div id="home">
+<div id="message"><h1 id="title">起動しています</h1><p id="detail"></p></div>
+<section id="pc" hidden>
+<div id="pcStep">
+<small>{{platform}}　/　初回セットアップ</small>
+<h1 id="pcTitle"></h1><p id="pcGuide"></p>
+<div class="row" id="pcShell"><input id="pcCommand" aria-label="セットアップ用コマンド" readonly><button id="pcCopy" class="secondary">コピー</button></div>
+<button id="pcProvision" hidden></button>
+<button id="pcContinue" class="secondary">準備ができたら再診断</button>
+<div id="pcSoftware" hidden><p id="pcPackages"></p><p>{{setupInfo}}</p><button id="pcInstall">同意してインストール</button></div>
+</div>
+<details id="pcDetails"><summary id="pcSummary">PC 自動診断</summary>
+<div id="pcChecks"></div>
+<div class="row"><button id="pcRetry" class="secondary">PCを再診断</button><a class="linux-only" href="https://docs.docker.com/engine/security/rootless/" target="_blank" rel="noreferrer">Docker 公式手順 ↗</a><a class="windows-only" href="https://learn.microsoft.com/ja-jp/windows/wsl/install" target="_blank" rel="noreferrer">Microsoft の WSL 導入手順 ↗</a></div>
+</details>
+</section>
+<section id="install" hidden>
+<small>SETUP</small><h1>初回の準備</h1>
+<p>次のソフトウェアを準備します。</p><p id="packages"></p>
+<p>{{setupInfo}}</p>
+<button id="add">同意してインストール</button></section>
+<section id="setup" hidden>
+<small>LOCAL SESSION</small><h1>配信を始める</h1><div id="summary"></div>
+<p id="authSummary"></p>
+<form id="form" autocomplete="off">
+<p>{{startInfo}}</p>
+<button type="submit">このPCで配信を開始</button></form></section>
+<div id="running" hidden>
+<h1>接続管理</h1>
+<section class="row"><div><small>{{platform}}</small><h2>このPCで確認</h2><p><span id="localLogin"></span></p></div>
+<a id="localLink" href="http://127.0.0.1:18770/play/" target="_blank" rel="noreferrer">プレイヤーを開く ↗</a></section>
+<section id="httpsSetup" hidden>
+<small>TAILSCALE　/　初回設定</small><h2>スマホから接続するために HTTPS を有効にする</h2>
+<ol class="httpsSteps">
+<li><strong>新しいタブで DNS 設定を開く</strong>
+<p>PC とスマホで使っている Tailscale アカウントとネットワークが選ばれているか確認します。</p>
+<a href="https://login.tailscale.com/admin/dns" target="_blank" rel="noreferrer">Tailscale の DNS 設定を開く ↗</a></li>
+<li><strong>「HTTPS Certificates」を探す</strong>
+<p>開いたページで <kbd>Ctrl</kbd> + <kbd>F</kbd> を押し、<code>HTTPS Certificates</code> を検索します。</p>
+<p>この欄の <strong>Enable HTTPS</strong>（HTTPS を有効にする）を押します。<strong>Disable HTTPS</strong> と表示されている場合はすでに有効です。押さずに手順 3 へ進んでください。</p>
+<p class="httpsWarning">有効化はこのネットワーク全体に適用されます。証明書を発行すると、PC名とネットワークの DNS 名が公開記録に残ります。確認画面の内容に同意する場合のみ、有効化を確定してください。</p></li>
+<li><strong>このタブに戻って再診断する</strong>
+<p>「iPhoneでも使う」が表示されたら、共有範囲を確認してチェックを入れ、「共有を開始してQRコードを表示」を押します。</p>
+<button id="httpsCheck" class="secondary">設定後に再診断</button>
+<p id="httpsHint" role="status"></p></li>
+</ol>
+<details><summary>項目が見つからない・設定できない場合</summary>
+<p>対象のネットワークと MagicDNS が有効なことを確認してください。変更権限がない場合は管理者に依頼します。Funnel やルーターのポート開放は不要です。</p></details>
+</section>
+<section id="consentBox"><small>TAILSCALE</small><h2>iPhoneでも使う</h2><p hidden id="httpsReady" role="status">HTTPS を確認しました。共有範囲を確認し、下のチェックを入れてください。</p>
+<p>共有先から記録の閲覧・編集、通知先の変更、配信の操作ができます。PCで配信を確認してから共有してください。Tailscaleの設定でこのPCの18081番への接続を許可された端末が対象です。</p>
+<p id="scope" hidden></p>
+<label class="check" id="consent"><input type="checkbox" id="agree">共有範囲を確認し、HTTPS証明書の発行時にPCのTailscale名が公開ログに残ることに同意します。</label>
+<button id="share" disabled>共有を開始してQRコードを表示</button></section>
+<section id="pair" class="grid" hidden>
+<div id="box"><span id="placeholder">接続先を確認中</span><img hidden id="qr" alt="iPhone用の接続QRコード"></div>
+<div><small>IPHONE &nbsp; / &nbsp; TAILSCALE</small><h2>スマートフォンで接続</h2>
+<p>iPhoneでTailscaleに接続し、カメラでQRコードを読み取ってください。</p>
+<input id="url" aria-label="接続先URL" readonly placeholder="共有中にURLを表示">
+<button id="copy" class="secondary" disabled>URLをコピー</button><span id="feedback" role="status"></span>
+<p id="remoteLogin"></p><button class="danger" id="stop">共有だけ停止</button></div></section>
+<p id="notice" role="status"></p></div>
+<p id="savedHint"></p>
+<section id="diagnosis" hidden>
+<div class="row"><h2>Tailscale 自動診断</h2><button id="recheck" class="secondary">再診断</button></div>
+<div id="tsSteps" hidden>
+<div id="linuxAccess" class="linux-only" hidden>
+<h2 id="linuxTitle"></h2><p id="linuxDetail"></p>
+<div class="row" id="linuxShell"><input readonly id="linuxCommand" aria-label="セットアップ用コマンド"><button id="linuxCopy" class="secondary">コピー</button></div>
+<a id="linuxGuide" target="_blank" rel="noreferrer">公式手順を開く ↗</a>
+</div>
+<div id="tsOffer" class="windows-only" hidden>
+<p>スマホから利用する場合だけ、Windows に Tailscale を追加します。公式の署名付きインストーラーを開きます。共有はまだ始まりません。</p>
+<button id="tsInstall">同意して Tailscale を導入</button>
+</div>
+<p id="tsResult" role="status"></p>
+<details id="tsHelp">
+<summary>スマホで使う準備 ・ アプリ入手用QR</summary>
+<div class="row">
+<div><h2>1　PCでログイン</h2>
+<p class="linux-only">Linux の端末で sudo tailscale up を実行し、表示されたリンクからログインします。接続済みの場合は不要です。</p><p class="windows-only">Windows の時計横にある「∧」から Tailscale を開き、Log in を選んでください。初めてならアカウントを作成します。</p>
+<h2>2　スマホを接続</h2>
+<p>QRで公式ダウンロードページを開き、アプリを入れます。PCと同じアカウントでログインし、VPNの追加を許可してください。</p>
+<p>接続後に「再診断」を押します。配信開始後に共有に同意すると、プレイヤー用のQRが別に表示されます。</p>
+<a href="https://tailscale.com/download" target="_blank" rel="noreferrer">公式ダウンロードページ ↗</a></div>
+<img width="164" height="164" src="{{phoneQR}}" alt="Tailscale 公式ダウンロードページ"></div>
+</details></div>
+<div id="checks"></div>
+<footer id="checkedAt" role="status"></footer>
+<p>PCだけの利用には不要です。スマホの本人確認とアクセス権は、実際にスマホで接続して確認してください。</p>
+<a href="/tailscale-guide" target="_blank" rel="noreferrer">事前準備ガイドを開く ↗</a>
+</section>
+</div>
+<form id="settings" hidden>
+<section>
+<small>STREAM SETTINGS</small><h1>配信設定</h1>
+<p id="current"></p>
+<p id="saved"></p>
+<h2>接続時の認証</h2>
+<div class="fields">
+<label>認証方式<select id="AuthMode"><option value="tailscale">Tailscaleのみ</option><option value="password">パスワード併用</option></select></label>
+<label id="idLabel">配信用ユーザーID<input type="text" id="UserID" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="64" pattern="[A-Za-z0-9._@\-]{1,64}" title="半角英数字と . _ @ - で1〜64文字"></label>
+</div>
+<div id="authHelp" hidden>
+<p>配信用のIDは半角英数字と . _ @ - で1〜64文字。専用パスワードを設定してください。他のサービスのパスワードは使わないでください。</p>
+<div class="fields">
+<label>配信用パスワード<input type="password" id="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="半角英数字・記号で12文字以上"></label>
+<label>パスワードの確認<input type="password" id="repeat" minlength="12" maxlength="128" autocomplete="new-password"></label>
+</div><p id="credentialHint"></p></div>
+<p id="risk" hidden>Tailscaleの設定で接続が許可された端末は、配信用IDとパスワードの入力なしで操作できます。本人以外の端末に許可がないことを確認してください。</p>
+<h2>起動と共有</h2>
+<label class="check"><input type="checkbox" id="OpenDashboard">アプリ起動時に管理画面を開く</label>
+<label class="check"><input type="checkbox" id="AutoStart">アプリ起動時に配信を開始する</label>
+<p>パスワード併用でも、設定済みなら自動開始できます。</p>
+<label class="check"><input type="checkbox" id="AutoShare">配信開始時に Tailscale で自動共有する</label>
+<p>オンにして保存すると、次の配信から毎回の確認を省きます。許可した端末がアクセスできます。証明書発行時はPCのTailscale名が公開ログに残ります。</p>
+<label class="check"><input type="checkbox" id="Online">配信ブラウザから公開サイトへの接続を許可する</label>
+<p>オフでは時計が開きます。LANとTailscale内の宛先は常に遮断します。通知とテンプレート更新の通信は別です。</p>
+<h2>起動ページ</h2>
+<label>配信を開始したときに開くページ<select id="startMode"><option value="clock">接続テスト（時計）</option><option value="template">選択中のテンプレート（未設定時は時計）</option><option value="custom">URLを指定</option></select></label>
+<label id="startCustom" hidden>起動URL<input type="url" id="StartURL" placeholder="https://example.com/" autocomplete="off" spellcheck="false" maxlength="4096"></label>
+<p>配信開始時に一度だけ開きます。再接続時は今のページを維持します。外部通信がオフの場合は時計を表示します。保存するURLにパスワードや認証コードを含めないでください。</p>
+<h2>映像プリセット</h2>
+<div id="profiles">
+<button type="button">軽量<span>808 × 1368 · 30 FPS · 3 Mbps</span></button>
+<button type="button">標準<span>1208 × 2046 · 60 FPS · 8 Mbps</span></button>
+<button type="button">高画質<span>1208 × 2046 · 60 FPS · 16 Mbps</span></button>
+</div>
+<p>プリセットは解像度・配信FPS・画質をまとめて変更します。ChromeのGPU描画は維持します。</p>
+<details id="advanced"><summary>詳細設定</summary>
+<div class="fields">
+<label>画面の幅（px）<input type="number" id="Width" required min="320" max="3840" step="8"></label>
+<label>画面の高さ（px）<input type="number" id="Height" required min="320" max="3840" step="2"></label>
+<label>配信フレームレート<select id="FPS"><option value="15">15 FPS</option><option value="30">30 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option></select></label>
+<label>目標ビットレート（Mbps）<input type="number" id="Mbps" min="1" max="50" required step="1"></label>
+<label>映像コーデック<select id="Codec"><option value="h264enc">H.264（推奨）</option><option value="vp9enc">VP9（実験的機能）</option><option value="av1enc">AV1（実験的機能）</option></select></label>
+<label>映像のエンコード<select id="Encoding"><option value="cpu">CPU（実機確認済み）</option><option value="auto">自動（対応時にGPU）</option></select></label>
+<label>Chromeの表示倍率（%）<input type="number" id="Scale" min="50" max="200" step="5" required></label>
+<label>配信音声<select id="Audio"><option value="off">オフ</option><option value="on">オン（実験的機能）</option></select></label>
+</div>
+<p>幅は8の倍数、高さは偶数で、最大約829万画素です。倍率はツールバーを含むChrome全体に適用します。配信FPSとビットレートは初期値です。配信中はSelkiesで変更できます。ビットレートはCBR選択時に使います。</p>
+<p>端末が対応しないコーデックでは映像が出ない場合があります。音声をオンにすると初回にPulseAudioの導入確認が出ることがあります。マイクは常に無効です。</p>
+</details>
+<p id="saveNote" role="status"></p>
+<div id="bar"><button type="button" class="secondary" id="reset">映像・音声を初期値に戻す</button><button type="submit" id="save">設定を保存</button></div>
+</section></form>
+<p id="error" role="alert"></p>
+<footer class="row" id="end"><span>終了するには「アプリを終了」を押してください。</span>
+<button id="close" class="danger" disabled>アプリを終了</button></footer>
+</main><script src="/dashboard.js"></script></html>

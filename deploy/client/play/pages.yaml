@@ -1,0 +1,17 @@
+schema: 1
+id: planner
+revision: 1
+title: 予定と目標
+profile:
+  name: マイプラン
+  pages:
+    - {id: daily, kind: task, title: 日課, cycle: day}
+    - {id: weekly, kind: task, title: 週課, cycle: week}
+    - {id: skills, kind: growth, title: スキル}
+    - {id: projects, kind: growth, title: プロジェクト}
+    - {id: links, kind: bookmark, title: 参考リンク}
+items:
+  - {id: read, kind: task, pageId: daily, title: 読書, target: 3}
+  - {id: review, kind: task, pageId: weekly, title: 今週の振り返り}
+  - {id: lang, kind: growth, pageId: skills, title: 英会話, stage: 初級, goal: 中級}
+  - {id: website, kind: growth, pageId: projects, title: ウェブサイト, stage: 下書き, goal: 公開}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailscale setup | Tailtomy Browser</title>
+<style>
+body{background:#101722;color:#e8f0fa;font:16px/1.8 system-ui,sans-serif;margin:0 auto;max-width:660px;padding:32px 22px}
+a,small{color:#75e4cb}h1{font-size:26px}h2{font-size:19px;margin-top:30px;border-top:1px solid #324155;padding-top:18px}
+p,li{color:#c5d4e6}strong{color:#ffcd96}li{margin-bottom:12px}ol{padding-left:24px}
+</style>
+<main><small>Tailtomy Browser / Phone access</small>
+<h1>Set up Tailscale</h1>
+<p>Skip this for local use. For remote access, connect your PC and phone to the same private Tailscale network. You do not need Funnel or router port forwarding.</p>
+<h2>1. Connect both devices</h2>
+<ol><li><a href="https://tailscale.com/download" rel="noreferrer">Install Tailscale</a> on your PC. Use the default Windows installation path. On Linux install it on the host with /usr/bin/tailscale available.</li>
+<li>Sign in on the PC. Follow the <a href="https://tailscale.com/kb/1017/install" rel="noreferrer">official setup guide</a> if you are new. No need to register again if already connected.</li>
+<li>Install the phone app, use the same account, allow the VPN configuration and connect. Check that your PC appears in the device list. If you have multiple networks, select the same one.</li></ol>
+<h2>Linux sharing setup</h2>
+<p>On fresh Ubuntu 24.04, run <code>bash ./setup-ubuntu.sh tailscale</code> in the extracted folder if Tailscale is missing. If signed out, use <code>sudo tailscale up</code>, sign in and recheck.</p>
+<p>Dashboard sharing requires permission to manage Tailscale on this PC. Only if no operator is set and you approve granting broad control of this PC’s Tailscale settings, run <code>sudo tailscale set --operator="$(id -un)"</code> as the app user. Never replace another operator. If previously unset, stop sharing and use <code>sudo tailscale set --operator=</code> to revoke access. Local use needs no operator.</p>
+<h2>2. Check access on your PC</h2>
+<p>In Connections, run the Tailscale check. An online mobile device does not confirm your identity or permission to reach the player.</p>
+<p>Ask the administrator to check MagicDNS in <a href="https://login.tailscale.com/admin/dns" rel="noreferrer">DNS settings</a>. Under HTTPS Certificates, select Enable HTTPS if needed. If Disable HTTPS is shown, leave it on. <strong>Issuing a certificate puts your PC and network DNS names in public logs.</strong> Avoid personal information in these names.</p>
+<p><a href="https://tailscale.com/kb/1312/serve" rel="noreferrer">Tailscale Serve</a> uses TCP port 18081 on this PC. Check every device that can access it. If necessary, ask your administrator to allow only the intended devices on this port. Existing Serve settings prevent sharing. Do not remove other services.</p>
+<h2>3. Scan the player QR code</h2>
+<p>We recommend password authentication. With Tailscale only, all authorized devices can edit records and control the stream. Test locally, review sharing, then share. Scan the player QR code with your phone and open the link in Safari.</p>
+<p>If this fails, check the VPN, device approval, HTTPS and permission to use Serve on your PC. Run the check again. Try mobile data before leaving home. Stop sharing only keeps the stream running locally.</p>
+<p>On Linux, enable public website access at startup to browse online. This is separate from phone sharing.</p></main></html>

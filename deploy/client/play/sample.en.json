@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "starter-en",
+  "title": "My first list",
+  "revision": 1,
+  "items": [
+    {
+      "id": "daily",
+      "kind": "task",
+      "title": "Check inbox",
+      "cycle": "day",
+      "priority": "高",
+      "target": 1
+    },
+    {
+      "id": "review",
+      "kind": "task",
+      "title": "Review documents",
+      "cycle": "day",
+      "target": 3
+    },
+    {
+      "id": "week",
+      "kind": "task",
+      "title": "Plan the week",
+      "cycle": "week",
+      "target": 1
+    },
+    {
+      "id": "guide",
+      "kind": "growth",
+      "title": "Publish a guide",
+      "stage": "Draft",
+      "goal": "Published",
+      "needs": "Illustrations | 2 | Design"
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "title": "Illustrations",
+      "target": 10
+    },
+    {
+      "id": "exchange",
+      "kind": "exchange",
+      "title": "Check subscriptions",
+      "cycle": "month",
+      "target": 1
+    },
+    {
+      "id": "event",
+      "kind": "event",
+      "title": "Team review"
+    },
+    {
+      "id": "top",
+      "kind": "bookmark",
+      "title": "Example",
+      "url": "https://example.org/"
+    }
+  ],
+  "profile": {
+    "name": "My workspace",
+    "homeLabel": "Example",
+    "homeUrl": "https://example.org/",
+    "startUrl": "",
+    "position": "bottom",
+    "dailyResetHour": 0,
+    "intervalSeconds": 5,
+    "frameCount": 4,
+    "shortcuts": [],
+    "region": {
+      "left": 0,
+      "top": 0,
+      "right": 100,
+      "bottom": 100,
+      "matchPercent": 75
+    }
+  }
+}
