@@ -17,18 +17,20 @@ type settings struct {
 	Audio                                       bool
 	AuthMode, UserID, StartURL                  string
 	AutoStart, AutoShare, OpenDashboard, Online bool
+	BrowserMode                                 string
 }
 
 var presets = []settings{
-	{808, 1368, 30, 3, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false},
-	{1208, 2046, 60, 8, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false},
-	{1208, 2046, 60, 16, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false},
+	{808, 1368, 30, 3, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false, "kiosk"},
+	{1208, 2046, 60, 8, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false, "kiosk"},
+	{1208, 2046, 60, 16, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false, "kiosk"},
 }
 
 var userPattern = regexp.MustCompile(`^[A-Za-z0-9._@-]{1,64}$`)
 
 func (s settings) valid() bool {
-	return (s.StartURL == "" || s.StartURL == "template" || webAddress(s.StartURL)) && (s.AuthMode == "password" || s.AuthMode == "tailscale") && userPattern.MatchString(s.UserID) && s.Width >= 320 && s.Width <= 3840 && s.Width%8 == 0 &&
+	return (s.BrowserMode == "kiosk" || s.BrowserMode == "fullscreen") &&
+		(s.StartURL == "" || s.StartURL == "template" || webAddress(s.StartURL)) && (s.AuthMode == "password" || s.AuthMode == "tailscale") && userPattern.MatchString(s.UserID) && s.Width >= 320 && s.Width <= 3840 && s.Width%8 == 0 &&
 		s.Height >= 320 && s.Height <= 3840 && s.Height%2 == 0 && s.Height*s.Width <= 3840*2160 &&
 		(s.FPS == 15 || s.FPS == 30 || s.FPS == 45 || s.FPS == 60) &&
 		s.Mbps >= 1 && s.Mbps <= 50 && s.Scale >= 50 && s.Scale <= 200 && s.Scale%5 == 0 &&
@@ -38,7 +40,7 @@ func (s settings) valid() bool {
 func (s settings) screen() string { return fmt.Sprintf("%dx%dx24", s.Width, s.Height) }
 
 func decodeSettings(reader io.Reader) (settings, error) {
-	s := settings{AuthMode: "password", UserID: "rbr", OpenDashboard: true}
+	s := settings{AuthMode: "password", UserID: "rbr", OpenDashboard: true, BrowserMode: "kiosk"}
 	d := json.NewDecoder(reader)
 	d.DisallowUnknownFields()
 	if d.Decode(&s) != nil || d.Decode(new(any)) != io.EOF || !s.valid() {

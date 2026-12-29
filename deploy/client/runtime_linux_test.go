@@ -25,7 +25,7 @@ func TestLinuxRuntime(t *testing.T) {
 		t.Fatal("missing GPU")
 	}
 	args := strings.Join(runArgs(presets[0], "/dev/dri/renderD128", "/tmp/clock.html", "none"), " ")
-	for _, s := range []string{"--hostname " + trialName, "--start-fullscreen file:///opt/rbr-test.html", "--network none", "--pull=never", "SELKIES_MANUAL_WIDTH=808", "SELKIES_FRAMERATE=30", "SELKIES_VIDEO_BITRATE=3000", "SELKIES_ADDR=127.0.0.1", "SELKIES_USE_CPU=true", "/dev/dri/renderD128", trialVolume} {
+	for _, s := range []string{"--hostname " + trialName, "--kiosk file:///opt/rbr-test.html", "--network none", "--pull=never", "SELKIES_MANUAL_WIDTH=808", "SELKIES_FRAMERATE=30", "SELKIES_VIDEO_BITRATE=3000", "SELKIES_ADDR=127.0.0.1", "SELKIES_USE_CPU=true", "/dev/dri/renderD128", trialVolume} {
 		if !strings.Contains(args, s) {
 			t.Fatal(s)
 		}
@@ -252,5 +252,16 @@ func TestLinuxSandbox(t *testing.T) {
 	}
 	if len(want) > 0 {
 		t.Fatal("missing namespace permission")
+	}
+}
+
+func TestBrowserModeFlags(t *testing.T) {
+	for mode, flag := range map[string]string{"kiosk": "--kiosk", "fullscreen": "--start-fullscreen"} {
+		cfg := presets[1]
+		cfg.BrowserMode = mode
+		args := strings.Join(runArgs(cfg, "/dev/dri/renderD128", "/tmp/clock.html", "none"), " ")
+		if !strings.Contains(args, flag+" file:///opt/rbr-test.html") || strings.Count(args, "--kiosk")+strings.Count(args, "--start-fullscreen") != 1 {
+			t.Fatal(mode)
+		}
 	}
 }

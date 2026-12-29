@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 source = Path(__file__).resolve().parent
-version = 'v0.1.0-beta.1'
+version = 'v0.1.0-beta.2'
 out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else source.parents[1] / 'dist'
 
 

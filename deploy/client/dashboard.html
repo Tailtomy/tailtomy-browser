@@ -205,6 +205,9 @@ header b img{vertical-align:middle;margin-right:8px}@media(max-width:440px){head
 <p>オンにして保存すると、次の配信から毎回の確認を省きます。許可した端末がアクセスできます。証明書発行時はPCのTailscale名が公開ログに残ります。</p>
 <label class="check"><input type="checkbox" id="Online">配信ブラウザから公開サイトへの接続を許可する</label>
 <p>オフでは時計が開きます。LANとTailscale内の宛先は常に遮断します。通知とテンプレート更新の通信は別です。</p>
+<h2>配信ブラウザの表示</h2>
+<label>表示モード<select id="BrowserMode"><option value="kiosk">キオスク（標準）</option><option value="fullscreen">通常の全画面（F11）</option></select></label>
+<p>アドレスバーやタブを使う場合は通常の全画面を選び、配信ブラウザでF11を押します。変更は次の配信開始時に反映されます。</p>
 <h2>起動ページ</h2>
 <label>配信を開始したときに開くページ<select id="startMode"><option value="clock">接続テスト（時計）</option><option value="template">選択中のテンプレート（未設定時は時計）</option><option value="custom">URLを指定</option></select></label>
 <label id="startCustom" hidden>起動URL<input type="url" id="StartURL" placeholder="https://example.com/" autocomplete="off" spellcheck="false" maxlength="4096"></label>

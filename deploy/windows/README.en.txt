@@ -1,6 +1,6 @@
-Tailtomy Browser Windows v0.1.0-beta.1
+Tailtomy Browser Windows v0.1.0-beta.2
 
-The streamed browser starts in standard fullscreen mode. To type an address, first leave fullscreen with F11 and check that the address bar is focused before pasting. Press F11 again to return.
+The streamed browser defaults to kiosk mode. To access tabs or the address bar, select Standard fullscreen (F11) under Stream settings → Display mode or set BrowserMode to "fullscreen" in stream.json, then restart the stream. To type an address, first leave fullscreen with F11 and check that the address bar is focused before pasting. Press F11 again to return.
 
 New installations default to Tailscale only. Review access to TCP 18081 before sharing. For password mode, set credentials once in Stream settings or run auth set while stopped. See SETTINGS.md.
 

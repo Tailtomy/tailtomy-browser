@@ -57,6 +57,7 @@ func dockerOutput(timeout time.Duration, args ...string) (string, error) {
 	cc.Env = c.Env
 	return output(cc)
 }
+
 var renderNode = regexp.MustCompile(`^/dev/dri/renderD[0-9]+$`)
 
 func chooseGPU(path string, wait time.Duration) (string, error) {
@@ -91,6 +92,10 @@ func chooseGPU(path string, wait time.Duration) (string, error) {
 	}
 }
 func runArgs(cfg settings, gpu, fixture, network string) []string {
+	displayFlag := "--kiosk"
+	if cfg.BrowserMode == "fullscreen" {
+		displayFlag = "--start-fullscreen"
+	}
 	// Chromium prefixes its persistent profile lock with the host name. Keep it stable across container replacements.
 	args := []string{"run", "-d", "--rm", "--name", trialName, "--label", owner, "--pull=never", "--network", network, "--cap-drop=NET_RAW", "--shm-size", "1g",
 		"--mount", "type=volume,source=" + trialVolume + ",target=/config", "--mount", "type=bind,source=" + fixture + ",target=/opt/rbr-test.html,readonly"}
@@ -112,7 +117,7 @@ func runArgs(cfg settings, gpu, fixture, network string) []string {
 		"SELKIES_ENCODER=" + cfg.Codec, fmt.Sprintf("SELKIES_VIDEO_BITRATE=%d", cfg.Mbps*1000),
 		fmt.Sprintf("SELKIES_FRAMERATE=%d", cfg.FPS), "SELKIES_MANUAL_RESOLUTION=true|locked", "SELKIES_ENABLE_RESIZE=false|locked",
 		"SELKIES_MANUAL_WIDTH=" + strconv.Itoa(cfg.Width), "SELKIES_MANUAL_HEIGHT=" + strconv.Itoa(cfg.Height),
-		fmt.Sprintf("CHROME_CLI=--user-data-dir=/config/rbr-profile --no-first-run --force-device-scale-factor=%.2f --start-fullscreen file:///opt/rbr-test.html", float64(cfg.Scale)/100),
+		fmt.Sprintf("CHROME_CLI=--user-data-dir=/config/rbr-profile --no-first-run --force-device-scale-factor=%.2f %s file:///opt/rbr-test.html", float64(cfg.Scale)/100, displayFlag),
 	} {
 		args = append(args, "-e", v)
 	}

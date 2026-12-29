@@ -8,7 +8,7 @@ const headers = {'X-Panel': token};
 let previous = '', exiting = false, pending = false;
 const numbers = ['Width','Height','FPS','Mbps','Scale'];
 const options = ['AutoStart','AutoShare','OpenDashboard','Online'];
-const fields = [...numbers,'Codec','Encoding','Audio','AuthMode','UserID'];
+const fields = [...numbers,'Codec','Encoding','Audio','AuthMode','UserID','BrowserMode'];
 
 function startURL(){
   return el('startMode').value==='template'?'template':el('startMode').value==='custom'?el('StartURL').value.trim():'';
@@ -18,12 +18,13 @@ let credentialReady=false, saved, activeSettings, presets, warning='', dirty=fal
 const same = (a,b) => [...fields,...options].every(k=>a[k]===b[k])&&(a.StartURL||'')===(b.StartURL||'');
 const describe = s => [s.Width+' × '+s.Height,s.FPS+' FPS',s.Mbps+' Mbps',
   ({h264enc:'H.264',vp9enc:'VP9',av1enc:'AV1'})[s.Codec],s.Encoding==='cpu'?'CPU':tr('自動'),
-  s.Scale+'%',s.Audio?tr('音声オン'):tr('音声オフ'),s.AuthMode==='tailscale'?tr('Tailscaleのみ'):'ID '+s.UserID,!s.Online||!s.StartURL?tr('時計'):s.StartURL==='template'?tr('テンプレート'):tr('指定URL'),
+  s.Scale+'%',s.BrowserMode==='fullscreen'?tr('通常の全画面（F11）'):tr('キオスク（標準）'),s.Audio?tr('音声オン'):tr('音声オフ'),s.AuthMode==='tailscale'?tr('Tailscaleのみ'):'ID '+s.UserID,!s.Online||!s.StartURL?tr('時計'):s.StartURL==='template'?tr('テンプレート'):tr('指定URL'),
   s.AutoStart?tr('自動開始'):tr('手動開始'),s.OpenDashboard?tr('管理画面を開く'):tr('管理画面を開かない'),
   s.Online?tr('外部通信オン'):tr('外部通信オフ'),s.AutoShare?tr('自動共有'):tr('手動共有')].join(' · ');
 function readSettings(){
   const values={};
   for(const k of numbers) values[k]=Number(el(k).value);
+  values.BrowserMode=el('BrowserMode').value;
   values.Codec=el('Codec').value;
   values.Encoding=el('Encoding').value;
   values.Audio=el('Audio').value==='on';
@@ -110,7 +111,7 @@ profiles.forEach((button,i)=>button.onclick=()=>{
   for(const k of ['Width','Height','FPS','Mbps']) el(k).value=presets[i][k];
   updateSettings();
 });
-el('reset').onclick=()=>{for(const k of fields)if(!['AuthMode','UserID'].includes(k))el(k).value=k==='Audio'?'off':presets[1][k];updateSettings()};
+el('reset').onclick=()=>{for(const k of fields)if(!['AuthMode','UserID','BrowserMode'].includes(k))el(k).value=k==='Audio'?'off':presets[1][k];updateSettings()};
 el('settings').oninput=e=>{
 
   updateSettings();

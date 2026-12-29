@@ -1,6 +1,18 @@
-Tailtomy Browser v0.1.0-beta.1 — Windows / Linux · 日本語 / English
+Tailtomy Browser v0.1.0-beta.2 — Windows / Linux · 日本語 / English
 
 ## 日本語
+
+### beta.1 からの変更点
+
+- Windows・Linuxとも、配信ブラウザはキオスクモードで起動します。意図せずタブやアドレスバーが出て、配信の表示領域が変わるのを抑えるためです。
+- 従来の表示を使う場合は、PCの「配信設定 → 表示モード」で「通常の全画面（F11）」を選んで保存してください。スマホのプレイヤーからは変更できません。
+- アプリを終了してから `stream.json` に `"BrowserMode": "fullscreen"` を指定することもできます。省略時または `"kiosk"` でキオスクになります。変更は次の配信開始時に反映されます。
+
+### 更新する方へ
+
+旧版を終了し、設定をバックアップしてから、新しい配布物を別のフォルダーに展開してください。同じOSユーザーで起動すれば既存の設定・プロファイルが使われます。サインインなどでアドレスバーが必要なときは通常の全画面に切り替え、配信ブラウザでF11を押してください。旧版に戻す場合は更新前の設定を復元してください。
+
+### はじめて使う方へ
 
 自宅のPCで動かす専用ブラウザを別端末から手動操作できるベータ版です。ブックマーク、テンプレートによる名称・ホーム・ショートカット・監視設定の管理、プレビュー、静止検知と任意のWeb Pushを利用できます。
 
@@ -12,8 +24,8 @@ Tailtomy Browser v0.1.0-beta.1 — Windows / Linux · 日本語 / English
 
 同梱の TEMPLATES.md に JSON・YAML の例があります。監視・通知から判定範囲と一致率を変更できます。
 
-- **Windows 11 x64** は `tailtomy-browser-v0.1.0-beta.1-windows-x64.zip` を展開し、`TailtomyBrowser.exe` でWSL 2とUbuntu 24.04の診断を開始します。
-- **Ubuntu 24.04 x86-64** では、`tailtomy-browser-v0.1.0-beta.1-linux-x64.tar.gz` を展開します。一般ユーザーで `./tailtomy-browser` を起動します。初回診断で rootless Docker の準備を案内します。配信ブラウザは初期状態ではオフラインです。
+- **Windows 11 x64** は `tailtomy-browser-v0.1.0-beta.2-windows-x64.zip` を展開し、`TailtomyBrowser.exe` でWSL 2とUbuntu 24.04の診断を開始します。
+- **Ubuntu 24.04 x86-64** では、`tailtomy-browser-v0.1.0-beta.2-linux-x64.tar.gz` を展開します。一般ユーザーで `./tailtomy-browser` を起動します。初回診断で rootless Docker の準備を案内します。配信ブラウザは初期状態ではオフラインです。
 
 同梱の `README.txt` に沿って、初回は時計の表示とタップ操作の確認をおすすめします。管理画面とブラウザ画面はブラウザの言語に合わせて表示され、上部のボタンで切り替えられます。
 
@@ -33,6 +45,18 @@ Tailtomy Browser は無償で提供されるオープンソースソフトウェ
 
 ## English
 
+### Changes since beta.1
+
+- Streams on Windows and Linux now open the browser in kiosk mode to reduce accidental changes to the viewport when tabs or the address bar appear.
+- To keep the previous behavior, select **Stream settings → Display mode → Standard fullscreen (F11)** on the host PC and save. This setting is unavailable in the remote player.
+- Alternatively, quit the app and set `"BrowserMode": "fullscreen"` in `stream.json`. Set it to `"kiosk"` or omit it for the default. Changes take effect the next time the stream starts.
+
+### Upgrading
+
+Quit the old version, back up your settings and extract the new build into a separate folder. Launch it as the same OS user to reuse your settings and browser profile. If you need the address bar for sign-in, use standard fullscreen and press F11 in the streamed browser. Restore the previous settings if you roll back.
+
+### Getting started
+
 This beta lets you manually control a dedicated browser on your home PC from another device. It includes bookmarks, templates for names, home screens, shortcuts and monitoring settings, previews, stillness detection and optional Web Push.
 
 Import and apply `pages.en.yaml` under **More → Templates** to create separate daily and weekly lists. Choose and reorder up to three pages under **More → Bottom bar settings**.
@@ -43,8 +67,8 @@ Use Stream settings or stream.json for automatic streaming, automatic sharing, d
 
 See TEMPLATES.md for JSON and YAML examples. Choose a region and match percentage in Alerts.
 
-- **Windows 11 x64** — Extract `tailtomy-browser-v0.1.0-beta.1-windows-x64.zip` and start `TailtomyBrowser.exe` to check WSL 2 and Ubuntu 24.04.
-- **Ubuntu 24.04 x86-64** — The dashboard guides you through rootless Docker setup. Extract `tailtomy-browser-v0.1.0-beta.1-linux-x64.tar.gz` and run `./tailtomy-browser` as a regular user. The browser starts offline by default.
+- **Windows 11 x64** — Extract `tailtomy-browser-v0.1.0-beta.2-windows-x64.zip` and start `TailtomyBrowser.exe` to check WSL 2 and Ubuntu 24.04.
+- **Ubuntu 24.04 x86-64** — The dashboard guides you through rootless Docker setup. Extract `tailtomy-browser-v0.1.0-beta.2-linux-x64.tar.gz` and run `./tailtomy-browser` as a regular user. The browser starts offline by default.
 
 Follow the included `README.en.txt`. We recommend checking the clock and tap counter on first use. The dashboard and browser screen follow your browser language. Use the header button to switch languages.
 

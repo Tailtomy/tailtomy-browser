@@ -9,8 +9,8 @@ python3 package_trial.py
 
 生成先は `dist/` です。期待する成果物は次のとおりです。
 
-- `tailtomy-browser-v0.1.0-beta.1-windows-x64.zip`
-- `tailtomy-browser-v0.1.0-beta.1-linux-x64.tar.gz`
+- `tailtomy-browser-v0.1.0-beta.2-windows-x64.zip`
+- `tailtomy-browser-v0.1.0-beta.2-linux-x64.tar.gz`
 
 アーカイブには `TEMPLATES.md`、`layout.yaml`、`README.txt` / `README.en.txt`、`tailscale-guide.html` / `tailscale-guide.en.html`、`sample.json` / `sample-v2.json` と `sample.en.json` / `sample-v2.en.json`、`LICENSE.txt`、`licenses/` を収録します。ソーステストは Windows / Linux 実機での動作確認を代替しません。
 
@@ -25,7 +25,7 @@ cd deploy/client
 python3 package_trial.py
 ```
 
-The expected output in `dist/` is `tailtomy-browser-v0.1.0-beta.1-windows-x64.zip` and `tailtomy-browser-v0.1.0-beta.1-linux-x64.tar.gz`. Each archive includes `TEMPLATES.md`, `layout.yaml`, Japanese and English readmes and Tailscale guides, localized sample data, `LICENSE.txt`, and `licenses/`. Source tests do not replace testing on Windows and Linux systems.
+The expected output in `dist/` is `tailtomy-browser-v0.1.0-beta.2-windows-x64.zip` and `tailtomy-browser-v0.1.0-beta.2-linux-x64.tar.gz`. Each archive includes `TEMPLATES.md`, `layout.yaml`, Japanese and English readmes and Tailscale guides, localized sample data, `LICENSE.txt`, and `licenses/`. Source tests do not replace testing on Windows and Linux systems.
 
 The packages are unsigned. Check archive contents and SHA-256 before publishing. Third-party license notices are in `licenses/`.
 

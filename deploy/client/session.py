@@ -28,6 +28,10 @@ def protected():
         conn.close()
 
 
+def display_flag(cfg):
+    return "--start-fullscreen" if cfg.get("BrowserMode") == "fullscreen" else "--kiosk"
+
+
 def selkies_options(cfg):
     fps = cfg["FPS"]
     kbps = cfg["Mbps"] * 1000
@@ -127,7 +131,7 @@ def run():
             alive(1)
             args = ["--ozone-platform=x11", "--no-first-run",
                    f"--force-device-scale-factor={cfg['Scale'] / 100:.2f}",
-                   f"--user-data-dir={base / 'profile'}", "--start-fullscreen", trial.as_uri()]
+                   f"--user-data-dir={base / 'profile'}", display_flag(cfg), trial.as_uri()]
             stage("CHROME")
             browser.sendall(json.dumps(dict(args=args, env=dict(os.environ))).encode()+b"\n")
             stage("SELKIES")

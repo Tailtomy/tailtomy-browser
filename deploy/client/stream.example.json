@@ -9,6 +9,7 @@
   "Audio": false,
   "AuthMode": "tailscale",
   "UserID": "rbr",
+  "BrowserMode": "kiosk",
   "StartURL": "",
   "AutoStart": false,
   "AutoShare": false,

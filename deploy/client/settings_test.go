@@ -30,7 +30,7 @@ func TestSettings(t *testing.T) {
 		a.ServeHTTP(w, r)
 		return w.Code
 	}
-	custom := settings{960, 1706, 45, 6, 125, "vp9enc", "auto", true, "password", "custom.id", "https://example.org/?a=1&b=2#start", false, false, true, false}
+	custom := settings{960, 1706, 45, 6, 125, "vp9enc", "auto", true, "password", "custom.id", "https://example.org/?a=1&b=2#start", false, false, true, false, "fullscreen"}
 	if err := saveCredential(path, custom.UserID, "sample-password"); err != nil {
 		t.Fatal(err)
 	}
@@ -76,5 +76,19 @@ func TestSettings(t *testing.T) {
 	fallback.AuthMode = "password"
 	if d.saved != fallback || d.warning == "" {
 		t.Fatal("invalid profile fallback")
+	}
+}
+
+func TestBrowserModeConfig(t *testing.T) {
+	raw, _ := json.Marshal(presets[1])
+	for _, mode := range []string{"kiosk", "fullscreen", "", "windowed", "--other-flag"} {
+		cfg, err := decodeSettings(strings.NewReader(strings.Replace(string(raw), "kiosk", mode, 1)))
+		if mode == "kiosk" || mode == "fullscreen" {
+			if err != nil || cfg.BrowserMode != mode {
+				t.Fatal(mode, err)
+			}
+		} else if err == nil {
+			t.Fatal("accepted invalid mode", mode)
+		}
 	}
 }

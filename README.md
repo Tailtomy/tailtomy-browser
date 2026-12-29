@@ -4,7 +4,7 @@
 
 自宅の Windows または Linux PC で動く専用ブラウザを、スマートフォンや別の PC のブラウザから操作できます。画面を閉じてもホスト PC で配信を続けていれば、再接続して同じ画面に戻れます。
 
-**v0.1.0-beta.1** · Windows 11 x64 / Linux x86-64 · [English](README.en.md) · [Windows 導入](deploy/windows/README.txt) · [Linux 導入](deploy/linux/README.txt) · [ビルド](BUILD.md) · [安全上の注意](SECURITY.md) · [配信テンプレート](TEMPLATES.md)
+**v0.1.0-beta.2** · Windows 11 x64 / Linux x86-64 · [English](README.en.md) · [Windows 導入](deploy/windows/README.txt) · [Linux 導入](deploy/linux/README.txt) · [ビルド](BUILD.md) · [安全上の注意](SECURITY.md) · [配信テンプレート](TEMPLATES.md)
 
 <p align="center">
   <a href="docs/images/home-ja.png"><img src="docs/images/home-ja.png" width="31%" alt="ホームで配信プレビューと監視状況を確認"></a>
@@ -14,7 +14,9 @@
 
 ホームでプレビューを確認し、タップして配信画面へ。タスクの進捗も同じプレイヤーで管理できます。 デモ用のページとサンプルデータを使用しています。
 
-**[Windows・Linux 版をダウンロード](https://github.com/Tailtomy/tailtomy-browser/releases/tag/v0.1.0-beta.1)**
+**[Windows・Linux 版をダウンロード](https://github.com/Tailtomy/tailtomy-browser/releases)**
+
+配信ブラウザはキオスクが標準です。従来の全画面表示はPCの「配信設定 → 表示モード」または [stream.json](SETTINGS.md) で選べます。
 
 ## ご利用にあたって
 
@@ -35,10 +37,10 @@ Tailtomy Browser は無償で提供されるオープンソースソフトウェ
 
 ## ダウンロード
 
-[GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) で `v0.1.0-beta.1` の **Assets** を開き、OS に合わせて次のファイルを選んでください。GitHub が生成する「Source code」には実行ファイルが含まれません。
+[GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) で `v0.1.0-beta.2` の **Assets** を開き、OS に合わせて次のファイルを選んでください。GitHub が生成する「Source code」には実行ファイルが含まれません。
 
-- Windows: `tailtomy-browser-v0.1.0-beta.1-windows-x64.zip`
-- Linux: `tailtomy-browser-v0.1.0-beta.1-linux-x64.tar.gz`
+- Windows: `tailtomy-browser-v0.1.0-beta.2-windows-x64.zip`
+- Linux: `tailtomy-browser-v0.1.0-beta.2-linux-x64.tar.gz`
 
 展開したアーカイブ内の `README.txt` または `README.en.txt` から始めてください。アプリの表示言語はブラウザーの言語設定で選ばれ、画面上で切り替えられます。Tailscale の案内も日本語・英語を収録します。
 

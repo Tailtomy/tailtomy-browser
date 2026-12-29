@@ -7,6 +7,7 @@
 
 | 項目 | 初期値 | 動作 |
 | --- | --- | --- |
+| BrowserMode | `"kiosk"` | 配信ブラウザの表示モード。省略時もキオスク。`"fullscreen"` でF11で解除できる通常の全画面表示。次の配信開始時に反映。 |
 | AutoStart | false | アプリを起動したら初回同意と環境チェックの後に配信を開始。OSのスタートアップ登録は行いません。パスワード併用時は設定済みの認証情報が必要です。 |
 | AutoShare | false | 手動・自動どちらの配信開始時にも、Tailscale Serve で HTTPS 18081 の共有を一度試みます。 |
 | OpenDashboard | true | 起動時にPCの管理画面を開きます。初回の利用条件確認は優先します。 |
@@ -22,6 +23,7 @@
 
 Use Stream settings, or edit the file at the path above without concurrent dashboard edits. Back up the existing file. For a new file, copy stream.example.json as stream.json (UTF-8 without BOM). Keep all fields and restrict write access to the app user. Do not store passwords or login codes.
 
+- BrowserMode defaults to `"kiosk"` even when omitted. Set it to `"fullscreen"` for standard fullscreen with F11 toggling. Restart the stream to apply.
 - AutoStart (false) starts a stream after consent and setup when you launch the app. It does not register an OS startup task. Password mode requires saved credentials.
 - AutoShare (false) attempts Tailscale Serve once when a manual or automatic stream begins. Enabling it skips future sharing prompts. Review access to TCP 18081 first. Certificate issuance can publish the PC’s Tailscale name. Failed checks leave the stream local. Stopping sharing prevents automatic retries for this session.
 - OpenDashboard (true) opens the dashboard on launch. Initial terms still take priority. Reopen from the Windows tray or the private Linux open.html in the settings folder.
