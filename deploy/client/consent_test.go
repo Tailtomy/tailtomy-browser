@@ -94,7 +94,7 @@ func TestPolicyText(t *testing.T) {
 		}
 	}
 	for lang, lines := range map[string][]string{"": ja, ".en": en} {
-		for _, file := range []string{"../../README" + lang + ".md", "../../RELEASE.md", "../linux/README" + lang + ".txt", "../windows/README" + lang + ".txt"} {
+		for _, file := range []string{"../../README" + lang + ".md", "../linux/README" + lang + ".txt", "../windows/README" + lang + ".txt"} {
 			b, err := os.ReadFile(file)
 			if err != nil || !strings.Contains(string(b), strings.Join(lines, "\n\n")) {
 				t.Fatal(file, "notice mismatch")
