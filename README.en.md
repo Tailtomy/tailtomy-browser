@@ -6,6 +6,16 @@ Run a dedicated browser on your Windows or Linux PC and control it from a phone 
 
 **v0.1.0-beta.1** · Windows 11 x64 / Linux x86-64 · [日本語](README.md) · [Windows setup](deploy/windows/README.en.txt) · [Linux setup](deploy/linux/README.en.txt) · [Build](BUILD.md) · [Security](SECURITY.md) · [Stream layouts](TEMPLATES.md)
 
+<p align="center">
+  <a href="docs/images/home-en.png"><img src="docs/images/home-en.png" width="31%" alt="Home with a stream preview and monitoring status"></a>
+  <a href="docs/images/stream-en.png"><img src="docs/images/stream-en.png" width="31%" alt="Remote browser with navigation controls"></a>
+  <a href="docs/images/tasks-en.png"><img src="docs/images/tasks-en.png" width="31%" alt="Tasks with progress counters"></a>
+</p>
+
+Preview the session on the home screen, tap to take control, and track tasks in the same player. Screenshots use a demo page and sample data.
+
+**[Download for Windows or Linux](https://github.com/Tailtomy/tailtomy-browser/releases/tag/v0.1.0-beta.1)**
+
 ## Before you begin
 
 Tailtomy Browser is open-source software provided free of charge.

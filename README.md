@@ -6,6 +6,16 @@
 
 **v0.1.0-beta.1** · Windows 11 x64 / Linux x86-64 · [English](README.en.md) · [Windows 導入](deploy/windows/README.txt) · [Linux 導入](deploy/linux/README.txt) · [ビルド](BUILD.md) · [安全上の注意](SECURITY.md) · [配信テンプレート](TEMPLATES.md)
 
+<p align="center">
+  <a href="docs/images/home-ja.png"><img src="docs/images/home-ja.png" width="31%" alt="ホームで配信プレビューと監視状況を確認"></a>
+  <a href="docs/images/stream-ja.png"><img src="docs/images/stream-ja.png" width="31%" alt="操作バーから配信中のページを操作"></a>
+  <a href="docs/images/tasks-ja.png"><img src="docs/images/tasks-ja.png" width="31%" alt="タスクごとに進み具合を記録"></a>
+</p>
+
+ホームでプレビューを確認し、タップして配信画面へ。タスクの進捗も同じプレイヤーで管理できます。 デモ用のページとサンプルデータを使用しています。
+
+**[Windows・Linux 版をダウンロード](https://github.com/Tailtomy/tailtomy-browser/releases/tag/v0.1.0-beta.1)**
+
 ## ご利用にあたって
 
 Tailtomy Browser は無償で提供されるオープンソースソフトウェアです。
