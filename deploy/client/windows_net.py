@@ -69,7 +69,7 @@ def isolate(rules, user, control):
         os.fchmod(f.fileno(), 0o644)
         subprocess.run(['/usr/bin/mount', '--bind', f.name, '/etc/resolv.conf'], check=True)
     print("BOOT USER", flush=True)
-    os.initgroups(user.pw_name, user.pw_gid)
+    os.setgroups(graphics_groups(user))
     os.setgid(user.pw_gid)
     os.setuid(user.pw_uid)
     os.chdir(user.pw_dir)
@@ -85,6 +85,7 @@ def run():
     user = pwd.getpwnam(name)
     if user.pw_uid == 0:
         raise ValueError('invalid user')
+    isolate_files(user)
     links = subprocess.check_output(['/usr/sbin/ip', '-j', '-4', 'addr', 'show'])
     rules = wsl_rules(rules, json.loads(links))
     parent, child = socket.socketpair()
@@ -123,7 +124,7 @@ def run():
             cmd = ['/usr/bin/xvfb-run', '-a', '-n', '110', '-s', '-screen 0 '+screen+' -nolisten tcp',
                    user.pw_dir+'/.local/share/remote-browser-trial/venv/bin/python', '-c', session]
             with subprocess.Popen(cmd, cwd=user.pw_dir, env=env, user=user.pw_uid,
-                                  group=user.pw_gid, extra_groups=os.getgrouplist(name,user.pw_gid),
+                                  group=user.pw_gid, extra_groups=graphics_groups(user),
                                   pass_fds=(fd,)) as worker:
                 parent.close()
                 while worker.poll() is None:

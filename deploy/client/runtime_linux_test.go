@@ -86,6 +86,30 @@ func TestTrialOffline(t *testing.T) {
 		t.Fatal("timeout", a.current().State)
 	}
 	wait("local")
+	probe, err := os.ReadFile("policy_check_test.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result, err := dockerOutput(9*time.Second, "exec", "--user", "abc", containerID, "python3", "-c", string(probe)); err != nil || result != "disabled" {
+		t.Fatal("effective Selkies settings", result, err)
+	}
+	check, err := dockerOutput(6*time.Second, append([]string{"exec", "--user", "abc", containerID, "python3", "-c", `import pathlib,sys
+expected={v.encode() for v in sys.argv[1:]}
+seen=0
+for path in pathlib.Path("/proc").glob("[0-9]*/comm"):
+    try:
+        if path.read_text().strip() != "selkies": continue
+        env=set((path.parent/"environ").read_bytes().split(bytes([0])))
+    except FileNotFoundError:
+        continue
+    missing=expected-env
+    if missing: sys.exit("Missing "+",".join(v.split(b"=")[0].decode() for v in missing))
+    seen+=1
+if not seen: sys.exit("no Selkies process")
+print("policy present")`}, streamPolicy()...)...)
+	if err != nil || check != "policy present" {
+		t.Fatal("Selkies policy", check, err)
+	}
 	a.Lock()
 	cookie := a.displayKey
 	a.Unlock()

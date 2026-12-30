@@ -26,5 +26,34 @@ class ProfileTest(unittest.TestCase):
             self.assertTrue(link.is_symlink())
 
 
+
+class WindowsIsolationTest(unittest.TestCase):
+    def test_custom_drive_paths(self):
+        from windows_files import windows_mounts
+        table = r"""10 1 0:1 / / rw - ext4 /dev/sda rw
+11 10 0:2 / /mnt/c rw - 9p C:\134 rw,aname=drvfs
+12 10 0:2 /Users /custom\040dir rw - 9p drvfs rw,aname=drvfs
+13 10 0:3 / /drives/z rw - drvfs Z: rw
+14 10 0:4 / /usr/lib/wsl/drivers ro - 9p drivers ro,aname=drivers
+15 10 0:5 / /other rw - fuse.drvfs share rw"""
+        self.assertEqual(list(windows_mounts(table)), ['/mnt/c', '/custom dir', '/drives/z', '/other'])
+
+    def test_no_mount_without_namespace(self):
+        from windows_files import isolate_files
+        from unittest.mock import patch
+        with patch('os.getpid', return_value=10), patch('subprocess.run') as run:
+            with self.assertRaises(RuntimeError):
+                isolate_files(None)
+            run.assert_not_called()
+
+    def test_groups(self):
+        from windows_files import graphics_groups
+        from types import SimpleNamespace as Entry
+        from unittest.mock import patch
+        groups = [Entry(gr_gid=n, gr_name=k) for n, k in enumerate(('root','docker','sudo','render','video'))]
+        with patch('grp.getgrall', return_value=groups), patch('os.getgrouplist', return_value=[0,1,2,3]):
+            self.assertEqual(graphics_groups(Entry(pw_name='test', pw_gid=1000)), [3])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,4 @@
-Tailtomy Browser Linux v0.1.0-beta.2
+Tailtomy Browser Linux v0.1.0-beta.3
 
 配信ブラウザは標準でキオスク表示です。アドレスバーやタブを使う場合は、配信設定の「表示モード」で「通常の全画面（F11）」を選ぶか、stream.json の BrowserMode を "fullscreen" に変更し、配信を開始し直してください。アドレスを手入力する際は、F11で全画面を解除し、アドレスバーにフォーカスがあることを確認してから貼り付けてください。再度F11で全画面に戻れます。
 

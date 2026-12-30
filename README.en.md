@@ -4,7 +4,7 @@
 
 Run a dedicated browser on your Windows or Linux PC and control it from a phone or another computer. As long as the host keeps the session running, you can close the player and reconnect to the same screen.
 
-**v0.1.0-beta.2** · Windows 11 x64 / Linux x86-64 · [日本語](README.md) · [Windows setup](deploy/windows/README.en.txt) · [Linux setup](deploy/linux/README.en.txt) · [Build](BUILD.md) · [Security](SECURITY.md) · [Stream layouts](TEMPLATES.md)
+**v0.1.0-beta.3** · Windows 11 x64 / Linux x86-64 · [日本語](README.md) · [Windows setup](deploy/windows/README.en.txt) · [Linux setup](deploy/linux/README.en.txt) · [Build](BUILD.md) · [Security](SECURITY.md) · [Stream layouts](TEMPLATES.md)
 
 <p align="center">
   <a href="docs/images/home-en.png"><img src="docs/images/home-en.png" width="31%" alt="Home with a stream preview and monitoring status"></a>
@@ -13,6 +13,8 @@ Run a dedicated browser on your Windows or Linux PC and control it from a phone 
 </p>
 
 Preview the session on the home screen, tap to take control, and track tasks in the same player. Screenshots use a demo page and sample data.
+
+**Before sharing** — Your regular desktop stays off the stream, but connected users can operate signed-in accounts. Cookies and downloads may persist in dedicated storage. [See how access works and what to check before sharing](docs/security-design.en.md).
 
 **[Download for Windows or Linux](https://github.com/Tailtomy/tailtomy-browser/releases)**
 
@@ -37,10 +39,10 @@ Keep the terminal open while streaming. Press `Ctrl+C` to stop. See [settings an
 
 ## Downloads
 
-Open **Assets** for `v0.1.0-beta.2` on [GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) and choose the file for your OS. GitHub’s “Source code” archives do not include the executables.
+Open **Assets** for `v0.1.0-beta.3` on [GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) and choose the file for your OS. GitHub’s “Source code” archives do not include the executables.
 
-- Windows: `tailtomy-browser-v0.1.0-beta.2-windows-x64.zip`
-- Linux: `tailtomy-browser-v0.1.0-beta.2-linux-x64.tar.gz`
+- Windows: `tailtomy-browser-v0.1.0-beta.3-windows-x64.zip`
+- Linux: `tailtomy-browser-v0.1.0-beta.3-linux-x64.tar.gz`
 
 Start with `README.txt` or `README.en.txt` in the extracted archive. The app selects a language from your browser settings and provides a manual language switch. Japanese and English Tailscale guides are included.
 

@@ -112,13 +112,16 @@ func runArgs(cfg settings, gpu, fixture, network string) []string {
 	}
 	for _, v := range []string{
 		"AUTO_GPU=false", "PIXELFLUX_WAYLAND=false", "HARDEN_DESKTOP=true", "NO_WEBCAM=true", "NO_GAMEPAD=true",
-		"SELKIES_ADDR=127.0.0.1", "SELKIES_COMMAND_ENABLED=false|locked", "SELKIES_ENABLE_CLIPBOARD=false|locked", "SELKIES_MICROPHONE_ENABLED=false|locked",
+		"SELKIES_ADDR=127.0.0.1",
 		"SELKIES_AUDIO_ENABLED=" + strconv.FormatBool(cfg.Audio) + "|locked", "SELKIES_USE_CPU=" + strconv.FormatBool(cfg.Encoding == "cpu"),
 		"SELKIES_ENCODER=" + cfg.Codec, fmt.Sprintf("SELKIES_VIDEO_BITRATE=%d", cfg.Mbps*1000),
 		fmt.Sprintf("SELKIES_FRAMERATE=%d", cfg.FPS), "SELKIES_MANUAL_RESOLUTION=true|locked", "SELKIES_ENABLE_RESIZE=false|locked",
 		"SELKIES_MANUAL_WIDTH=" + strconv.Itoa(cfg.Width), "SELKIES_MANUAL_HEIGHT=" + strconv.Itoa(cfg.Height),
 		fmt.Sprintf("CHROME_CLI=--user-data-dir=/config/rbr-profile --no-first-run --force-device-scale-factor=%.2f %s file:///opt/rbr-test.html", float64(cfg.Scale)/100, displayFlag),
 	} {
+		args = append(args, "-e", v)
+	}
+	for _, v := range streamPolicy() {
 		args = append(args, "-e", v)
 	}
 	return append(args, image)

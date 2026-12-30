@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"compress/zlib"
 	_ "embed"
 	"encoding/base64"
 	"errors"
@@ -32,9 +34,22 @@ var python string
 //go:embed windows_net.py
 var windowsNetwork string
 
+//go:embed windows_files.py
+var windowsFiles string
+
+// Keep the WSL invocation below the Windows command line limit.
+func packedPython(code string) string {
+	var buf bytes.Buffer
+	w := zlib.NewWriter(&buf)
+	w.Write([]byte(code))
+	w.Close()
+	return "import base64,zlib;exec(zlib.decompress(base64.b64decode('" + base64.StdEncoding.EncodeToString(buf.Bytes()) + "')))"
+}
+
 const mount = `set -eu
 echo BOOT MOUNT
-/usr/bin/mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /tmp/.X11-unix
+/usr/bin/mount -t tmpfs -o mode=1777,nosuid,nodev,noexec tmpfs /tmp
+mkdir -m 1777 /tmp/.X11-unix
 # The parent directory may be absent on a clean Chrome install. The files
 # below are created only inside the private mount, never in the global tree.
 ext=/usr/share/google-chrome/extensions
@@ -114,9 +129,9 @@ func (a *app) launch(user string, cfg settings) (*exec.Cmd, func(), error) {
 		}
 		local = append(local, p)
 	}
-	worker := wsl(true, "/usr/bin/unshare", "--mount", "--propagation", "private", "/bin/sh", "-ec", mount, "sh", user, readerPython+"\n"+python, cfg.screen(),
-		base64.StdEncoding.EncodeToString(readerCRX), base64.StdEncoding.EncodeToString([]byte(readerManifest("/usr/share/google-chrome/extensions/reader.crx"))), strings.TrimSpace(readerID), windowsNetwork, windowsRules(local, navigationEnabled()))
-	return worker, func() {}, nil
+	args := append(streamPolicy(), "/usr/bin/unshare", "--mount", "--pid", "--fork", "--mount-proc", "--propagation", "private", "/bin/sh", "-ec", mount, "sh", user, packedPython(readerPython+"\n"+python), cfg.screen(),
+		base64.StdEncoding.EncodeToString(readerCRX), base64.StdEncoding.EncodeToString([]byte(readerManifest("/usr/share/google-chrome/extensions/reader.crx"))), strings.TrimSpace(readerID), packedPython(windowsFiles+"\n"+windowsNetwork), windowsRules(local, navigationEnabled()))
+	return wsl(true, args...), func() {}, nil
 }
 func (a *app) watchExit()                 { go a.tray() }
 func workerSecret(password string) string { return password }

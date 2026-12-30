@@ -41,7 +41,7 @@ def selkies_options(cfg):
         f"--framerate={fps}",
         f"--video-bitrate={kbps}", "--enable-resize=false|locked",
         "--audio-enabled=" + ("true" if cfg["Audio"] else "false") + "|locked",
-        "--audio-device-name=output.monitor", "--microphone-enabled=false|locked",
+        "--audio-device-name=output.monitor",
     ]
 
 

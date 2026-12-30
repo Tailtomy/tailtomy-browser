@@ -1,4 +1,4 @@
-Tailtomy Browser Windows v0.1.0-beta.2
+Tailtomy Browser Windows v0.1.0-beta.3
 
 新規導入時は「Tailscaleのみ」です。共有前にTCP 18081の許可範囲を確認してください。パスワード併用は「配信設定」または停止中の auth set で登録します。操作手順は SETTINGS.md を参照してください。
 
