@@ -4,6 +4,8 @@
 
 自宅の Windows または Linux PC で動く専用ブラウザを、スマートフォンや別の PC のブラウザから操作できます。画面を閉じてもホスト PC で配信を続けていれば、再接続して同じ画面に戻れます。
 
+**[公式サイト](https://tailtomy.com/browser/) · [テンプレート一覧](https://tailtomy.com/browser/templates/)**
+
 **v0.1.0-beta.3** · Windows 11 x64 / Linux x86-64 · [English](README.en.md) · [Windows 導入](deploy/windows/README.txt) · [Linux 導入](deploy/linux/README.txt) · [ビルド](BUILD.md) · [安全上の注意](SECURITY.md) · [配信テンプレート](TEMPLATES.md)
 
 <p align="center">

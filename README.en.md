@@ -4,6 +4,8 @@
 
 Run a dedicated browser on your Windows or Linux PC and control it from a phone or another computer. As long as the host keeps the session running, you can close the player and reconnect to the same screen.
 
+**[Official website](https://tailtomy.com/en/browser/) · [Template library](https://tailtomy.com/en/browser/templates/)**
+
 **v0.1.0-beta.3** · Windows 11 x64 / Linux x86-64 · [日本語](README.md) · [Windows setup](deploy/windows/README.en.txt) · [Linux setup](deploy/linux/README.en.txt) · [Build](BUILD.md) · [Security](SECURITY.md) · [Stream layouts](TEMPLATES.md)
 
 <p align="center">
