@@ -28,6 +28,9 @@ geometry = api("XGetGeometry", [
     c.POINTER(c.c_uint), c.POINTER(c.c_uint), c.POINTER(c.c_uint), c.POINTER(c.c_uint),
 ], c.c_int)
 get=api('XGetImage',[void,c.c_ulong,c.c_int,c.c_int,c.c_uint,c.c_uint,c.c_ulong,c.c_int],c.POINTER(Image))
+grab=api('XGrabServer',[void],c.c_int)
+ungrab=api('XUngrabServer',[void],c.c_int)
+flush=api('XFlush',[void],c.c_int)
 free=api('XDestroyImage',[c.POINTER(Image)],c.c_int)
 
 def preview_png(raw, width, height, stride, bytes_per_pixel):
@@ -77,14 +80,20 @@ def read(area):
     root_return = c.c_ulong()
     x_position, y_position = c.c_int(), c.c_int()
     width, height, border, depth = (c.c_uint() for _ in range(4))
-    if not geometry(d, root, c.byref(root_return), c.byref(x_position), c.byref(y_position),
-                    c.byref(width), c.byref(height), c.byref(border), c.byref(depth)):
-        raise RuntimeError("X11画面サイズを取得できませんでした")
-    w, h = width.value, height.value
-    x0, y0 = w * area["left"] // 100, h * area["top"] // 100
-    width = (w * area["right"] + 99) // 100 - x0
-    height = (h * area["bottom"] + 99) // 100 - y0
-    p=get(d,root,x0,y0,width,height,c.c_ulong(-1).value,2)
+    # Keep a concurrent RandR resize from invalidating the image bounds.
+    grab(d)
+    try:
+        if not geometry(d, root, c.byref(root_return), c.byref(x_position), c.byref(y_position),
+                        c.byref(width), c.byref(height), c.byref(border), c.byref(depth)):
+            raise RuntimeError("X11画面サイズを取得できませんでした")
+        w, h = width.value, height.value
+        x0, y0 = w * area["left"] // 100, h * area["top"] // 100
+        width = (w * area["right"] + 99) // 100 - x0
+        height = (h * area["bottom"] + 99) // 100 - y0
+        p=get(d,root,x0,y0,width,height,c.c_ulong(-1).value,2)
+    finally:
+        ungrab(d)
+        flush(d)
     if not p:
         raise RuntimeError('X11から画像を取得できませんでした')
     try:

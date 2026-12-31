@@ -62,3 +62,13 @@ func TestTranslationCoverage(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguageButtonStyles(t *testing.T) {
+	w := httptest.NewRecorder()
+	(&player{}).ServeHTTP(w, httptest.NewRequest("GET", "/play/style.css", nil))
+	for name, page := range map[string]string{"dashboard": html, "consent": consentHTML, "player": w.Body.String()} {
+		if languageCSS == "" || !strings.Contains(page, languageCSS) {
+			t.Errorf("%s missing language control styles", name)
+		}
+	}
+}

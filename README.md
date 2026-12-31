@@ -6,7 +6,7 @@
 
 **[公式サイト](https://tailtomy.com/browser/) · [テンプレート一覧](https://tailtomy.com/browser/templates/)**
 
-**v0.1.0-beta.3** · Windows 11 x64 / Linux x86-64 · [English](README.en.md) · [Windows 導入](deploy/windows/README.txt) · [Linux 導入](deploy/linux/README.txt) · [ビルド](BUILD.md) · [安全上の注意](SECURITY.md) · [配信テンプレート](TEMPLATES.md)
+**v0.2.0-beta.1** · Windows 11 x64 / Linux x86-64 · [English](README.en.md) · [Windows 導入](deploy/windows/README.txt) · [Linux 導入](deploy/linux/README.txt) · [ビルド](BUILD.md) · [安全上の注意](SECURITY.md) · [配信テンプレート](TEMPLATES.md)
 
 <p align="center">
   <a href="docs/images/home-ja.png"><img src="docs/images/home-ja.png" width="31%" alt="ホームで配信プレビューと監視状況を確認"></a>
@@ -21,6 +21,10 @@
 **[Windows・Linux 版をダウンロード](https://github.com/Tailtomy/tailtomy-browser/releases)**
 
 配信ブラウザはキオスクが標準です。従来の全画面表示はPCの「配信設定 → 表示モード」または [stream.json](SETTINGS.md) で選べます。
+
+## 複数のブラウザを使う
+
+PCの「接続管理 → プロファイル管理」で配信を追加できます。2件以上が稼働しているときはホーム上部の名前か配信中の「⇄」で切り替えます。切り替え前のブラウザもPC上で動き続けます。接続を許可した端末はすべての稼働中のプロファイルを操作できます。[自動起動と保存データについて](SETTINGS.md#profiles)
 
 ## ご利用にあたって
 
@@ -41,12 +45,22 @@ Tailtomy Browser は無償で提供されるオープンソースソフトウェ
 
 ## ダウンロード
 
-[GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) で `v0.1.0-beta.3` の **Assets** を開き、OS に合わせて次のファイルを選んでください。GitHub が生成する「Source code」には実行ファイルが含まれません。
+[GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) で `v0.2.0-beta.1` の **Assets** を開き、OS に合わせて次のファイルを選んでください。GitHub が生成する「Source code」には実行ファイルが含まれません。
 
-- Windows: `tailtomy-browser-v0.1.0-beta.3-windows-x64.zip`
-- Linux: `tailtomy-browser-v0.1.0-beta.3-linux-x64.tar.gz`
+- Windows: `tailtomy-browser-v0.2.0-beta.1-windows-x64.zip`
+- Linux: `tailtomy-browser-v0.2.0-beta.1-linux-x64.tar.gz`
 
 展開したアーカイブ内の `README.txt` または `README.en.txt` から始めてください。アプリの表示言語はブラウザーの言語設定で選ばれ、画面上で切り替えられます。Tailscale の案内も日本語・英語を収録します。
+
+## アプリの更新
+
+v0.2.0-beta.1 以降はPC管理画面の「更新を確認」から変更内容を確認し、更新できます。CLIでは `update check` で確認し、`update apply --yes` で適用します。適用時にすべての配信と共有が終了します。[バックアップと復旧方法](SETTINGS.md#app-updates)
+
+## v0.1.0-beta.3 からの更新
+
+「その他 → バックアップ」で記録を書き出し、旧版を終了して設定フォルダーを退避してください。新版を別フォルダーに展開し、同じOSユーザーで起動します。既存のブラウザと進捗は **Main** が引き継ぎます。設定例で既存ファイルを上書きしないでください。
+
+以前の音声オフ・CPU指定はそのままです。音声を使う場合は終了中に `stream.json` の `Audio` を `true` に変更します。PCでのプロファイル管理は [CLIと設定例](SETTINGS.md#profile-cli) からも確認できます。
 
 ## 最初の接続
 
@@ -62,6 +76,8 @@ Tailtomy Browser は無償で提供されるオープンソースソフトウェ
 ## 主な機能
 
 - テンプレートによるページの追加・削除・並べ替え。同じ機能を日課と週課などに分けられます。[設定例](deploy/client/play/pages.yaml)
+- ブラウザ音声は標準でオンです。Selkiesのサイドメニューでモニターの隣のスピーカーを押すと受信を停止・再開できます。音声のオン・オフは端末のブラウザでプロファイルごとに保存します。初回は以前の共通設定を引き継ぎ、設定がなければオンになります。サイトデータを消すと初期状態に戻ります。マイクは常に無効です。既存のstream.jsonに「"Audio": false」がある場合はオフを維持します。有効化するには終了後にAudioをtrueにして再起動してください。
+- **その他 → 配信画面の設定** で縦・横別にボタンの表示と順序を保存できます。端末の回転ロックを解除して横にすると、配信解像度と操作バーが自動で切り替わります。固定解像度が必要な場合だけ [profiles.json](SETTINGS.md) で指定します。配信中は **…** でバーの位置を変更し、**☆** でブックマークとショートカットを開きます。
 - 「その他 → フッター設定」でよく使うページを最大3件選択して並べ替え。テンプレートを更新しても同じIDのページは選択順を維持します。
 - 専用ブラウザ画面の表示と手動タッチ操作、戻る・進む、再読み込み、ブックマーク
 - 名称、ホーム画面、ショートカット、監視設定などのテンプレートによる手動管理

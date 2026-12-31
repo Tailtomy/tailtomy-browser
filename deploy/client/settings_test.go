@@ -30,7 +30,7 @@ func TestSettings(t *testing.T) {
 		a.ServeHTTP(w, r)
 		return w.Code
 	}
-	custom := settings{960, 1706, 45, 6, 125, "vp9enc", "auto", true, "password", "custom.id", "https://example.org/?a=1&b=2#start", false, false, true, false, "fullscreen"}
+	custom := settings{960, 1706, 45, 6, 125, "vp9enc", "auto", true, "password", "custom.id", "https://example.org/?a=1&b=2#start", false, false, true, false, "fullscreen", false}
 	if err := saveCredential(path, custom.UserID, "sample-password"); err != nil {
 		t.Fatal(err)
 	}
@@ -46,6 +46,7 @@ func TestSettings(t *testing.T) {
 			t.Fatalf("%d want %d", v, test.want)
 		}
 	}
+	custom.Codec = "auto" // Old single-codec selections migrate to negotiation.
 	b := &app{}
 	b.loadSettings(path)
 	if b.snapshot() != custom || b.saved.screen() != "960x1706x24" {

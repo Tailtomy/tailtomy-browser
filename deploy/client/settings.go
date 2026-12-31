@@ -18,12 +18,13 @@ type settings struct {
 	AuthMode, UserID, StartURL                  string
 	AutoStart, AutoShare, OpenDashboard, Online bool
 	BrowserMode                                 string
+	FixedResolution                             bool `json:",omitempty"`
 }
 
 var presets = []settings{
-	{808, 1368, 30, 3, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false, "kiosk"},
-	{1208, 2046, 60, 8, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false, "kiosk"},
-	{1208, 2046, 60, 16, 100, "h264enc", "cpu", false, "tailscale", "rbr", "", false, false, true, false, "kiosk"},
+	{808, 1368, 30, 3, 100, "auto", "auto", true, "tailscale", "rbr", "", false, false, true, false, "kiosk", false},
+	{1208, 2046, 60, 8, 100, "auto", "auto", true, "tailscale", "rbr", "", false, false, true, false, "kiosk", false},
+	{1208, 2046, 60, 16, 100, "auto", "auto", true, "tailscale", "rbr", "", false, false, true, false, "kiosk", false},
 }
 
 var userPattern = regexp.MustCompile(`^[A-Za-z0-9._@-]{1,64}$`)
@@ -34,18 +35,20 @@ func (s settings) valid() bool {
 		s.Height >= 320 && s.Height <= 3840 && s.Height%2 == 0 && s.Height*s.Width <= 3840*2160 &&
 		(s.FPS == 15 || s.FPS == 30 || s.FPS == 45 || s.FPS == 60) &&
 		s.Mbps >= 1 && s.Mbps <= 50 && s.Scale >= 50 && s.Scale <= 200 && s.Scale%5 == 0 &&
-		(s.Codec == "h264enc" || s.Codec == "vp9enc" || s.Codec == "av1enc") &&
+		(s.Codec == "auto" || s.Codec == "h264enc" || s.Codec == "vp9enc" || s.Codec == "av1enc") &&
 		(s.Encoding == "cpu" || s.Encoding == "auto")
 }
 func (s settings) screen() string { return fmt.Sprintf("%dx%dx24", s.Width, s.Height) }
 
 func decodeSettings(reader io.Reader) (settings, error) {
-	s := settings{AuthMode: "password", UserID: "rbr", OpenDashboard: true, BrowserMode: "kiosk"}
+	s := settings{Codec: "auto", Encoding: "auto", Audio: true, AuthMode: "password", UserID: "rbr", OpenDashboard: true, BrowserMode: "kiosk"}
 	d := json.NewDecoder(reader)
 	d.DisallowUnknownFields()
 	if d.Decode(&s) != nil || d.Decode(new(any)) != io.EOF || !s.valid() {
 		return settings{}, errors.New("invalid settings")
 	}
+	// Legacy single-codec settings restrict the receiver menu. Let Selkies negotiate.
+	s.Codec = "auto"
 	return s, nil
 }
 

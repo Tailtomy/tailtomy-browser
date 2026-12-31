@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
@@ -18,9 +19,9 @@ const configDir = "remote-browser"
 const platformName = "WINDOWS"
 const startInfo = "配信用ソフトを専用環境に準備し、Ubuntuの管理者権限で一時的な仮想画面とLANから隔離した専用ネットワークを作成します。配信はこのPC内で始まります。"
 
-func backendTransport() *http.Transport { return &http.Transport{Proxy: nil} }
-func cleanupLauncher()                  {}
-func configurePlatform()                { installTailscale = windowsTailscale }
+func (a *app) backendTransport() *http.Transport { return &http.Transport{Proxy: nil} }
+func cleanupLauncher()                           {}
+func configurePlatform()                         { installTailscale = windowsTailscale }
 
 //go:embed dependencies.sh
 var dependencies string
@@ -60,7 +61,7 @@ printf '%s' "$4" | /usr/bin/base64 -d > "$ext/reader.crx"
 printf '%s' "$5" | /usr/bin/base64 -d > "$ext/$6.json"
 chmod 0644 "$ext/reader.crx" "$ext/$6.json"
 fi
-exec /usr/bin/python3 -I -c "$7" "$1" "$2" "$3" "$8"`
+exec /usr/bin/python3 -I -c "$7" "$1" "$2" "$3" "$8" "$9"`
 
 var activeDistro = legacyUbuntu // Only selected by the launcher before starting the session.
 
@@ -76,9 +77,9 @@ func wsl(root bool, args ...string) *exec.Cmd {
 	}
 	return cmd(wslPath(), append(base, args...)...)
 }
-func protected() bool {
+func (a *app) protected() bool {
 	client := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, err := client.Get(local + "/")
+	res, err := client.Get(a.endpointURL() + "/")
 	if err != nil {
 		return false
 	}
@@ -87,32 +88,27 @@ func protected() bool {
 }
 
 func (a *app) launch(user string, cfg settings) (*exec.Cmd, func(), error) {
-	if cfg.Audio {
-		if wsl(false, "/usr/bin/test", "-x", "/usr/bin/pulseaudio").Run() != nil {
-			a.show(view{State: "install", Message: "音声出力用の pulseaudio（配信専用の仮想出力を使用）"})
-			for {
-				x := a.setupAction(&pcReport{Title: a.current().Message, Packages: "pulseaudio"})
-				if x.Op == "exit" {
-					return nil, nil, nil
-				}
-				if x.Op == "install" && x.Consent {
-					break
-				}
-			}
-			a.show(view{State: "busy", Message: "音声出力を準備しています。"})
-			if wsl(true, "DEBIAN_FRONTEND=noninteractive", "/bin/sh", "-ec", "apt-get update && apt-get install -y --no-remove --no-install-recommends pulseaudio").Run() != nil {
-				a.fail("音声出力を導入できません。音声をオフにして保存し、アプリを開き直してください。")
-				return nil, nil, nil
-			}
+	// Each session sees only its own base in the private mount namespace.
+	instanceText := func(text string) string {
+		return strings.ReplaceAll(text, "remote-browser-trial", "remote-browser-trial"+a.suffix())
+	}
+	port := "18768"
+	if a.suffix() != "" {
+		listener, err := net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			return nil, nil, err
 		}
+		port = fmt.Sprint(listener.Addr().(*net.TCPAddr).Port)
+		listener.Close()
+		a.backendURL = "http://127.0.0.1:" + port
 	}
 	a.show(view{State: "busy", Message: "配信用の環境を準備しています。初回は数分かかります。"})
-	if c, e := net.DialTimeout("tcp", "127.0.0.1:18768", time.Second); e == nil {
+	if c, e := net.DialTimeout("tcp", "127.0.0.1:"+port, time.Second); e == nil {
 		c.Close()
 		a.fail("配信ポートが使用中です。旧版を停止してから開き直してください。")
 		return nil, nil, nil
 	}
-	if wsl(false, "/bin/bash", "-ec", prepare).Run() != nil {
+	if wsl(false, "/bin/bash", "-ec", instanceText(prepare)).Run() != nil {
 		a.fail("SelkiesとQR生成環境の準備に失敗しました。ネットワークを確認してください。")
 		return nil, nil, nil
 	}
@@ -129,8 +125,8 @@ func (a *app) launch(user string, cfg settings) (*exec.Cmd, func(), error) {
 		}
 		local = append(local, p)
 	}
-	args := append(streamPolicy(), "/usr/bin/unshare", "--mount", "--pid", "--fork", "--mount-proc", "--propagation", "private", "/bin/sh", "-ec", mount, "sh", user, packedPython(readerPython+"\n"+python), cfg.screen(),
-		base64.StdEncoding.EncodeToString(readerCRX), base64.StdEncoding.EncodeToString([]byte(readerManifest("/usr/share/google-chrome/extensions/reader.crx"))), strings.TrimSpace(readerID), packedPython(windowsFiles+"\n"+windowsNetwork), windowsRules(local, navigationEnabled()))
+	args := append(streamPolicy(), "/usr/bin/unshare", "--mount", "--pid", "--fork", "--mount-proc", "--propagation", "private", "/bin/sh", "-ec", mount, "sh", user, packedPython(readerPython+"\n"+strings.ReplaceAll(instanceText(python), "18768", port)), cfg.screen(),
+		base64.StdEncoding.EncodeToString(readerCRX), base64.StdEncoding.EncodeToString([]byte(readerManifest("/usr/share/google-chrome/extensions/reader.crx"))), strings.TrimSpace(readerID), packedPython(instanceText(windowsFiles+"\n"+windowsNetwork)), windowsRules(local, cfg.Online), fmt.Sprint(a.instance.display))
 	return wsl(true, args...), func() {}, nil
 }
 func (a *app) watchExit()                 { go a.tray() }
@@ -162,4 +158,27 @@ func startupFailure(stage string) string {
 		return "配信を起動できません。WSLの起動または初期処理で停止しました（WSL）。"
 	}
 	return "配信を起動できません。" + reason + "で停止しました（" + stage + "）。"
+}
+
+func (a *app) prepareAudio(cfg settings) bool {
+	if cfg.Audio {
+		if wsl(false, "/usr/bin/test", "-x", "/usr/bin/pulseaudio").Run() != nil {
+			a.show(view{State: "install", Message: "音声出力用の pulseaudio（配信専用の仮想出力を使用）"})
+			for {
+				x := a.setupAction(&pcReport{Title: a.current().Message, Packages: "pulseaudio"})
+				if x.Op == "exit" {
+					return false
+				}
+				if x.Op == "install" && x.Consent {
+					break
+				}
+			}
+			a.show(view{State: "busy", Message: "音声出力を準備しています。"})
+			if wsl(true, "DEBIAN_FRONTEND=noninteractive", "/bin/sh", "-ec", "apt-get update && apt-get install -y --no-remove --no-install-recommends pulseaudio").Run() != nil {
+				a.fail("音声出力を導入できません。音声なしで起動する場合は終了後にstream.jsonのAudioをfalseにしてください。")
+				return false
+			}
+		}
+	}
+	return true
 }

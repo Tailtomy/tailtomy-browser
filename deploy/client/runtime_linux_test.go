@@ -24,13 +24,19 @@ func TestLinuxRuntime(t *testing.T) {
 	if _, e := chooseGPU("/dev/dri/renderD999999", 0); e == nil {
 		t.Fatal("missing GPU")
 	}
-	args := strings.Join(runArgs(presets[0], "/dev/dri/renderD128", "/tmp/clock.html", "none"), " ")
-	for _, s := range []string{"--hostname " + trialName, "--kiosk file:///opt/rbr-test.html", "--network none", "--pull=never", "SELKIES_MANUAL_WIDTH=808", "SELKIES_FRAMERATE=30", "SELKIES_VIDEO_BITRATE=3000", "SELKIES_ADDR=127.0.0.1", "SELKIES_USE_CPU=true", "/dev/dri/renderD128", trialVolume} {
+	cfg := presets[0]
+	auto := strings.Join(runArgs(cfg, "", "/tmp/clock.html", "none"), " ")
+	if !strings.Contains(auto, "SELKIES_ENABLE_RESIZE=true|locked") || strings.Contains(auto, "SELKIES_MANUAL_") {
+		t.Fatal("automatic resolution conflict")
+	}
+	cfg.FixedResolution = true
+	args := strings.Join(runArgs(cfg, "/dev/dri/renderD128", "/tmp/clock.html", "none"), " ")
+	for _, s := range []string{"--hostname " + trialName, "--kiosk file:///opt/rbr-test.html", "--network none", "--pull=never", "SELKIES_ENABLE_RESIZE=false|locked", "SELKIES_MANUAL_RESOLUTION=true|locked", "SELKIES_MANUAL_WIDTH=808", "SELKIES_MANUAL_HEIGHT=1368", "SELKIES_FRAMERATE=30", "SELKIES_VIDEO_BITRATE=3000", "SELKIES_ADDR=127.0.0.1", "SELKIES_USE_CPU=false", "/dev/dri/renderD128", trialVolume} {
 		if !strings.Contains(args, s) {
 			t.Fatal(s)
 		}
 	}
-	for _, s := range []string{"SELKIES_FRAMERATE=30-", "SELKIES_VIDEO_BITRATE=3000-", "SELKIES_RATE_CONTROL_MODE=", "--disable-background-networking", "--start-maximized", "--privileged", "docker.sock", "-p ", "outside-test", "/home/", "PASSWORD="} {
+	for _, s := range []string{"SELKIES_ENABLE_RESIZE=true", "SELKIES_FRAMERATE=30-", "SELKIES_VIDEO_BITRATE=3000-", "SELKIES_RATE_CONTROL_MODE=", "--disable-background-networking", "--start-maximized", "--privileged", "docker.sock", "-p ", "outside-test", "/home/", "PASSWORD="} {
 		if strings.Contains(args, s) {
 			t.Fatal(s)
 		}
@@ -39,6 +45,17 @@ func TestLinuxRuntime(t *testing.T) {
 		t.Fatal("QR")
 	}
 }
+func TestEncoderNegotiation(t *testing.T) {
+	cfg := presets[1]
+	for _, mode := range []string{"auto", "cpu"} {
+		cfg.Encoding = mode
+		args := strings.Join(instanceArgs(cfg, "", "/tmp/clock.html", "none", "test", "test"), " ")
+		if strings.Contains(args, "SELKIES_ENCODER=") || !strings.Contains(args, "SELKIES_USE_CPU="+map[string]string{"auto": "false", "cpu": "true"}[mode]) {
+			t.Fatal("encoder restrictions")
+		}
+	}
+}
+
 func TestTrialOffline(t *testing.T) {
 	if os.Getenv("RBR_TEST_PRIVATE_CONTAINER") != "1" {
 		t.Skip("explicit isolated integration test")
@@ -90,10 +107,10 @@ func TestTrialOffline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result, err := dockerOutput(9*time.Second, "exec", "--user", "abc", containerID, "python3", "-c", string(probe)); err != nil || result != "disabled" {
+	if result, err := dockerOutput(9*time.Second, "exec", "--user", "abc", a.backendID, "python3", "-c", string(probe)); err != nil || result != "disabled" {
 		t.Fatal("effective Selkies settings", result, err)
 	}
-	check, err := dockerOutput(6*time.Second, append([]string{"exec", "--user", "abc", containerID, "python3", "-c", `import pathlib,sys
+	check, err := dockerOutput(6*time.Second, append([]string{"exec", "--user", "abc", a.backendID, "python3", "-c", `import pathlib,sys
 expected={v.encode() for v in sys.argv[1:]}
 seen=0
 for path in pathlib.Path("/proc").glob("[0-9]*/comm"):
@@ -166,7 +183,7 @@ print("policy present")`}, streamPolicy()...)...)
 			r, g, b, _ := im.At(4, 4).RGBA()
 			t.Log("clock background corner", r>>8, g>>8, b>>8)
 			if online {
-				result, err := dockerOutput(18*time.Second, "exec", "--user", "abc", containerID, "python3", "-c", `import http.client,ssl
+				result, err := dockerOutput(18*time.Second, "exec", "--user", "abc", a.backendID, "python3", "-c", `import http.client,ssl
 c=http.client.HTTPSConnection("example.com",timeout=13)
 c.request("GET","/",headers={"Host":"example.com"})
 print(c.getresponse().status)`)
@@ -180,7 +197,7 @@ print(c.getresponse().status)`)
 				t.Fatal("no preview")
 			}
 			t.Log("HTTP 200, unauthenticated 403, WebSocket 101, two previews; interval ms", s.Captured-prev)
-			report, e := dockerOutput(5*time.Second, "exec", "--user", "abc", containerID, "python3", "-c", `import pathlib,os
+			report, e := dockerOutput(5*time.Second, "exec", "--user", "abc", a.backendID, "python3", "-c", `import pathlib,os
 proc=[p for p in pathlib.Path("/proc").glob("[0-9]*/comm") if p.read_text().strip()=="chromium"]
 print("chromium",len(proc),"gpu",any(os.path.realpath(fd)=="/dev/dri/renderD128" for p in proc for fd in (p.parent/"fd").glob("*")))`)
 			if e != nil || strings.Contains(report, "chromium 0 ") {
@@ -286,6 +303,25 @@ func TestBrowserModeFlags(t *testing.T) {
 		args := strings.Join(runArgs(cfg, "/dev/dri/renderD128", "/tmp/clock.html", "none"), " ")
 		if !strings.Contains(args, flag+" file:///opt/rbr-test.html") || strings.Count(args, "--kiosk")+strings.Count(args, "--start-fullscreen") != 1 {
 			t.Fatal(mode)
+		}
+	}
+}
+
+func TestReceiverAudioSwitch(t *testing.T) {
+	for _, cfg := range presets {
+		if !cfg.Audio {
+			t.Fatal("audio default")
+		}
+		for _, enabled := range []bool{true, false} {
+			cfg.Audio = enabled
+			args := strings.Join(runArgs(cfg, "", "/tmp/clock.html", "none"), " ")
+			want := "SELKIES_AUDIO_ENABLED=true "
+			if !enabled {
+				want = "SELKIES_AUDIO_ENABLED=false|locked "
+			}
+			if !strings.Contains(args, want) || !strings.Contains(args, "SELKIES_MICROPHONE_ENABLED=false|locked") {
+				t.Fatal("audio policy")
+			}
 		}
 	}
 }

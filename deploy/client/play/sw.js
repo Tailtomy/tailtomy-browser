@@ -2,10 +2,12 @@ self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
 
 self.addEventListener("push", event => {
   let body = event.data ? event.data.text() : "画面を確認してください。";
-  let stopEvent = null, custom = false;
+  let screen="main",stopEvent = null, custom = false;
   try {
     const message = JSON.parse(body);
-    if (typeof message.body === "string") {body = message.body;custom=true;}
+    if (/^[a-f0-9]{16}$/.test(message.screen)) screen=message.screen;
+    if (message.screen) body="画面の動きが止まりました。状況を確認してください。";
+    if (typeof message.body === "string") {body = message.body;custom=!message.test;}
     if (/^[a-f0-9]{32}$/.test(message.stopEvent)) stopEvent = message.stopEvent;
   } catch {
     // Existing test notifications are plain text.
@@ -14,13 +16,13 @@ self.addEventListener("push", event => {
     body = body === 'テスト通知です。' ? 'Test notification.' : 'The screen has stopped moving. Check the stream.';
   }
   event.waitUntil(self.registration.showNotification("Tailtomy Browser", {
-    body, icon:"/play/tailtomy-192.png", tag:"Tailtomy Browser", data:{stopEvent}
+    body, icon:"/play/tailtomy-192.png", tag:"Tailtomy Browser-"+screen, data:{stopEvent,screen}
   }));
 });
 
-async function showStream(stopEvent) {
-  const url = new URL("/play/?view=stream", self.registration.scope);
-  const intent = {id: crypto.randomUUID(), stopEvent, openedAt: Date.now()};
+async function showStream(stopEvent,screen="main") {
+  const url = new URL((screen==="main"?"/play/":"/play/p/"+screen+"/")+"?view=stream", self.registration.scope);
+  const intent = {id: crypto.randomUUID(), stopEvent, screen, openedAt: Date.now()};
   if (stopEvent) url.searchParams.set("stop", stopEvent);
   url.searchParams.set("notice", intent.id);
 
@@ -34,7 +36,7 @@ async function showStream(stopEvent) {
   const windows = await clients.matchAll({type:"window", includeUncontrolled:true});
   for (const client of windows) {
     const current = new URL(client.url);
-    if (current.origin !== url.origin || !["/play", "/play/"].includes(current.pathname)) continue;
+    if (current.origin !== url.origin || current.pathname !== url.pathname) continue;
     try {
       await client.focus();
       client.postMessage({type:"show-stream", intent});
@@ -48,5 +50,5 @@ async function showStream(stopEvent) {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  event.waitUntil(showStream(event.notification.data?.stopEvent));
+  event.waitUntil(showStream(event.notification.data?.stopEvent,event.notification.data?.screen));
 });

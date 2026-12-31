@@ -1,0 +1,22 @@
+/* One action: switch to the language shown. Keep the target large on touch screens. */
+header .brand{margin-right:auto}
+#language{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;
+ min-height:42px;min-width:44px;padding:0 13px;border-radius:12px;
+ color:#e1ebf7;background:#192536;border:1px solid #35465b;
+ font:600 14px/1.25 system-ui,-apple-system,"Yu Gothic UI",sans-serif;
+ letter-spacing:0;white-space:nowrap;touch-action:manipulation;
+}
+#language svg{width:18px;height:18px;color:#69dfc9;flex:none}
+#language span{color:inherit}
+#language .lang-short{display:none}
+#language:focus-visible{outline:2px solid #64e2c8;outline-offset:3px}
+@media(hover:hover){#language:hover{background:#203748;border-color:#59968f;filter:none}}
+#language:active{background:#254449}
+@media(max-width:480px){
+ #language{gap:4px;padding:0 8px;font-size:12px}
+ #language .lang-full{display:none}
+ #language .lang-short{display:inline;color:inherit}
+ #language svg{width:16px;height:16px}
+}
+@media(max-width:370px){#language{padding:0 6px}#language svg{display:none}}

@@ -200,7 +200,17 @@ func parsePack(b []byte) (pack, error) {
 			return p, bad
 		}
 	}
-	if decodeJSON(b, &p) != nil || !validPack(p) {
+	if decodeJSON(b, &p) != nil {
+		return pack{}, bad
+	}
+	// Older clients and the sharing site require a nonempty name on export.
+	if p.Profile != nil && p.Profile.Name == "" {
+		p.Profile.Name = p.Title
+		if len(p.Title) > 180 || strings.ContainsAny(p.Title, "\r\n\x00") {
+			p.Profile.Name = p.ID
+		}
+	}
+	if !validPack(p) {
 		return pack{}, bad
 	}
 	if p.Items == nil {

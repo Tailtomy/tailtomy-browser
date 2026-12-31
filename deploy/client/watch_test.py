@@ -27,9 +27,13 @@ class CaptureTest(unittest.TestCase):
             image = SimpleNamespace(bits_per_pixel=32, bytes_per_line=1280, data=c.addressof(buf))
             return SimpleNamespace(contents=image)
 
-        space.update(geometry=geometry, get=get, free=lambda image: None)
+        events = []
+        space.update(geometry=geometry, get=get, free=lambda image: None,
+                     grab=lambda _: events.append("grab"), ungrab=lambda _: events.append("release"),
+                     flush=lambda _: events.append("flush"))
         size, points, preview = space["read"](dict(left=0, top=0, right=100, bottom=50))
         self.assertEqual(size, (320, 640))
+        self.assertEqual(events, ["grab", "release", "flush"])
         self.assertEqual(points, bytes([80]) * 4096)
         self.assertEqual(struct.unpack(">II", preview[16:24]), (320, 320))
         expected = (0, 0, 320, 640)

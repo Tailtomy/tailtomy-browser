@@ -35,4 +35,6 @@ if settings['enable_clipboard']['value'] != 'false':
     raise RuntimeError('clipboard')
 if settings['file_transfers']['allowed'] != [] or settings['file_transfers']['value'] != []:
     raise RuntimeError('file transfers')
+if len(settings["encoder"]["allowed"]) < 2 or settings["encoder"]["value"] not in settings["encoder"]["allowed"]:
+    raise RuntimeError("restricted encoder menu")
 print('disabled')

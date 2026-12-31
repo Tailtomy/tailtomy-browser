@@ -7,6 +7,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -67,17 +68,21 @@ type request struct {
 	Backup   library         `json:"backup"`
 }
 type player struct {
-	monitor       monitor
-	captureConfig func(int, region) error
-	db            *sql.DB
-	mu            sync.Mutex
-	ctx           context.Context
-	cancel        context.CancelFunc
-	fetch         func(context.Context, string) (pack, error)
-	navigate      func(context.Context, string) error
-	location      func(context.Context) (string, error)
-	currentURL    func(context.Context) (string, error)
-	history       func(context.Context, string) error
+	screen          string
+	offline         bool
+	width, height   int
+	fixedResolution bool
+	monitor         monitor
+	captureConfig   func(int, region) error
+	db              *sql.DB
+	mu              sync.Mutex
+	ctx             context.Context
+	cancel          context.CancelFunc
+	fetch           func(context.Context, string) (pack, error)
+	navigate        func(context.Context, string) error
+	location        func(context.Context) (string, error)
+	currentURL      func(context.Context) (string, error)
+	history         func(context.Context, string) error
 }
 
 const maxLibrary = 6 << 20
@@ -565,7 +570,10 @@ func (p *player) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if mime := map[string]string{"tailtomy.png": "image/png", "tailtomy-192.png": "image/png", "sw.js": "text/javascript", "manifest.webmanifest": "application/manifest+json", "sample.json": "application/json", "sample.en.json": "application/json", "index.html": "text/html", "app.js": "text/javascript", "style.css": "text/css"}[name]; mime != "" && r.Method == "GET" {
 		b, _ := playFiles.ReadFile("play/" + name)
-		if name == "index.html" && !navigationEnabled() {
+		if name == "index.html" {
+			b = bytes.Replace(b, []byte("<html "), []byte(fmt.Sprintf(`<html data-width="%d" data-height="%d" data-fixed="%t" `, p.width, p.height, p.fixedResolution)), 1)
+		}
+		if name == "index.html" && (p.offline || !navigationEnabled()) {
 			b = bytes.Replace(b, []byte("<html "), []byte(`<html data-offline="true" `), 1)
 		}
 		if mime != "image/png" {
@@ -576,6 +584,9 @@ func (p *player) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			io.WriteString(w, localeScript)
 		}
 		w.Write(b)
+		if name == "style.css" {
+			io.WriteString(w, languageCSS)
+		}
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -624,7 +635,7 @@ func (p *player) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("{}"))
 		return
 	case "location":
-		if p.location == nil || !navigationEnabled() {
+		if p.location == nil || (p.offline || !navigationEnabled()) {
 			fail("接続先を表示できません。")
 			return
 		}
@@ -635,7 +646,7 @@ func (p *player) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"url": address})
 		return
 	case "current":
-		if p.currentURL == nil || !navigationEnabled() {
+		if p.currentURL == nil || (p.offline || !navigationEnabled()) {
 			fail("この配信ではURL取得を使えません。")
 			return
 		}

@@ -204,6 +204,18 @@ func (p *player) sendPush(v pushPrefs, test bool, message string) bool {
 	if test {
 		text = "テスト通知です。"
 	}
+	if p.screen != "" && p.screen != "main" {
+		payload := map[string]string{"screen": p.screen}
+		if !test && message != "" {
+			payload["body"] = message
+		}
+		if test {
+			payload["body"] = text
+			payload["test"] = "1"
+		}
+		b, _ := json.Marshal(payload)
+		text = string(b)
+	}
 	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, e := push.SendNotificationWithContext(p.ctx, []byte(text), &v.Sub, &push.Options{HTTPClient: client, Subscriber: v.Origin, VAPIDPublicKey: v.Public, VAPIDPrivateKey: v.Private, TTL: 300})
 	ok := false

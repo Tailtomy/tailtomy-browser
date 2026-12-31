@@ -81,7 +81,7 @@ def isolate(rules, user, control):
 
 def run():
     print("BOOT NET", flush=True)
-    name, session, screen, rules = sys.argv[1:]
+    name, session, screen, rules, display = sys.argv[1:]
     user = pwd.getpwnam(name)
     if user.pw_uid == 0:
         raise ValueError('invalid user')
@@ -121,7 +121,7 @@ def run():
             print("BOOT XVFB", flush=True)
             fd = parent.fileno()
             env = dict(os.environ, USER=name, LOGNAME=name, HOME=user.pw_dir, RBR_BROWSER_FD=str(fd))
-            cmd = ['/usr/bin/xvfb-run', '-a', '-n', '110', '-s', '-screen 0 '+screen+' -nolisten tcp',
+            cmd = ['/usr/bin/xvfb-run', '-n', display, '-s', '-screen 0 '+screen+' -nolisten tcp',
                    user.pw_dir+'/.local/share/remote-browser-trial/venv/bin/python', '-c', session]
             with subprocess.Popen(cmd, cwd=user.pw_dir, env=env, user=user.pw_uid,
                                   group=user.pw_gid, extra_groups=graphics_groups(user),

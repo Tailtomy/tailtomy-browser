@@ -1,6 +1,6 @@
 # 配信設定 / Stream settings
 
-管理画面の「配信設定」で保存できます。ファイルを直接編集する場合は、先にアプリを終了してください。管理画面を閉じるだけでは終了しません。ファイルがなければ同梱の `stream.example.json` をコピーして stream.json に改名します。UTF-8（BOMなし）で保存し、既存の項目を残します。設定ファイルは実行ユーザーだけが変更できるようにしてください。
+管理画面の「配信設定」で保存できます。ファイルの直接編集はアプリ終了中を推奨します。起動中は管理画面・CLIと同時に編集せず、保存後に下記の `config apply --yes` を実行してください。管理画面を閉じるだけでは終了しません。ファイルがなければ同梱の `stream.example.json` をコピーして stream.json に改名します。UTF-8（BOMなし）で保存し、既存の項目を残します。設定ファイルは実行ユーザーだけが変更できるようにしてください。
 
 - Windows　`%APPDATA%\remote-browser\stream.json`
 - Linux　`~/.config/remote-browser-linux-trial/stream.json`（XDG_CONFIG_HOME 指定時はその配下）
@@ -68,3 +68,92 @@ New installations use Tailscale only. Every device allowed to reach TCP 18081 ca
 Run commands from the app folder as the same OS user. Never put passwords in arguments or stream.json. The private credentials.json stores an ID, salt and Argon2id verifier and remains on disk if you switch modes. Missing or mismatched credentials block password-mode streaming. Keep the settings folder and control.key private.
 
 Applying settings disconnects clients. After restart AutoStart and AutoShare determine what starts. Check status again after startup. The setup state waits for manual start, local means PC only and shared means sharing is active. Use the new dashboard link. When stopped, launch normally to apply changes.
+
+<a id="profiles"></a>
+## 複数プロファイル / Multiple profiles
+
+PCの「接続管理 → プロファイル管理」で追加、編集、起動、停止、登録の削除ができます。初期状態では Main が従来の保存先を使います。追加時は自動起動がオンで、そのまま保存すると起動します。一時停止しても次回の配信開始時に再び起動します。不要な場合は「配信開始時に自動起動」を外して保存し、停止します。削除できるのは停止済みで他に登録がある場合のみです。削除は一覧からの除外です。ブラウザのログイン情報や保存ファイルはPCに残り、同名で作り直しても復元されません。
+
+標準では配信枠に合わせて解像度が変わり、同じプロファイルのブラウザの表示領域も変わります。端末の回転ロックを解除して向きを変えてください。固定する場合だけ、アプリ終了中に `profiles.json` の対象プロファイルに `"FixedResolution": true` を設定します。幅と高さは両方を指定するか（例 `"Width": 1368, "Height": 808`）、両方を 0 にして共通の初期サイズを使います。固定中も操作バーは端末の向きに追従します。表示倍率は配信中にSelkiesで調整できます。
+
+解像度と時計専用の設定は各プロファイルの次の起動から有効です。共通設定の外部通信が無効な場合は個別に許可できません。配信ごとにブラウザと仮想画面を起動するので、非表示でもメモリやCPUを使います。ログイン、進捗、監視設定は別々です。縦横別の操作バー設定は端末ごと、プロファイルごとに保存します。配信の認証は共通です。利用者間のアクセス制御には使えません。
+
+全プロファイルで `stream.json` の `FPS` を配信開始時の共通値として使います。旧 `profiles.json` の個別FPSは無視されます。映像コーデックはSelkiesが選択し、配信中にビデオ設定で端末が対応する方式へ変更できます。旧 `Codec` 指定も自動に移行します。`Encoding` は新規設定では `auto`（対応時はGPU、それ以外はCPU）で、既存の `cpu` 指定は維持します。
+
+コンソール起動時は管理画面がありません。停止中に `stream.json` と同じフォルダーの `profiles.json` を編集できます。配列の各要素に `ID`（既存は main、追加は重複しないランダムな小文字16進16桁）、`Name`、`Auto`、`Offline` を設定し、必要なら `Width` と `Height` を指定します。既存のIDは変更・再利用しないでください。追加分の進捗は `profiles/<ID>/player.sqlite` に保存されます。
+
+Use **Manage profiles** on the PC to add, edit, start, stop or remove profiles. Main keeps the original data. New profiles start automatically by default. Stopping one leaves auto-start enabled for the next session. To keep it stopped, disable auto-start and stop it. Only stopped profiles can be removed, and one entry must remain. Removal keeps local files and sign-ins. Reusing a name does not restore them.
+
+By default the remote browser resizes to fit the player. Turn off rotation lock to follow device rotation. To lock the resolution, quit the app and set `"FixedResolution": true` for that profile in `profiles.json`. Specify both dimensions (e.g. `"Width": 1368, "Height": 808`) or set both to zero to use the shared initial dimensions. Adjust display scaling in Selkies during streaming. The toolbar still follows the viewport.
+
+Resolution and clock-only mode apply on the next profile start. The global network restriction always takes precedence. Each browser uses CPU and memory even when not selected. Sign-ins, progress and monitoring settings are separate. Toolbar preferences for each orientation are per device and profile. All profiles share player authentication. Only allow devices you trust with every running browser.
+
+All profiles start with the shared `FPS` from `stream.json`. Legacy per-profile FPS values are ignored. Selkies selects the codec even for older `Codec` settings. Choose a supported codec under Video settings while streaming. New installations default to `Encoding: "auto"` (GPU when supported, otherwise CPU). Existing CPU-only settings are preserved.
+
+Console mode has no dashboard. With the app stopped, edit `profiles.json` beside `stream.json`. Use an array of objects with `ID` (main for the original, 16 random lowercase hexadecimal characters for each additional profile), `Name`, `Auto`, `Offline` and optional `Width` and `Height`. Never change or reuse IDs. Additional player databases live in `profiles/<ID>/player.sqlite`.
+
+<a id="profile-cli"></a>
+## PC専用のプロファイル操作 / Host profile commands
+
+配信開始後に、同じPC・同じOSユーザーの別端末で実行します。Windows は `.\TailtomyBrowser-cli.exe`、Linux は `./tailtomy-browser` に続けて下記の引数を指定してください。共有中に起動すると、そのプロファイルも接続許可済みの端末から操作できます。
+
+While the host is streaming, open another terminal as the same OS user. Append the commands below to `.\TailtomyBrowser-cli.exe` on Windows or `./tailtomy-browser` on Linux. Starting a profile while sharing makes it accessible to authorized devices.
+
+| 引数 / Arguments | 動作 / Effect |
+|---|---|
+| `profile help` | 使い方 / Show usage |
+| `profile list` | ID・状態・自動起動・時計限定・名前 / List IDs, state, auto-start, clock-only mode and names |
+| `profile add "Clock 2" --auto off --offline on` | 時計専用で登録しIDを出力 / Register a stopped clock and print its ID |
+| `profile edit ID --name "Work" --auto on --offline off` | 指定項目だけ変更 / Change only the specified fields |
+| `profile start ID` | 起動を要求 / Request startup |
+| `profile stop ID` | この配信だけ停止 / Stop this stream only |
+| `profile delete ID --yes` | 停止後に登録を解除。最後の1件は削除不可 / Unregister a stopped profile. Keep at least one. |
+
+`ID` は一覧の先頭列に置き換えます。追加時の既定は `--auto on --offline off` で、すぐ起動します。起動・停止の完了は `profile list` で確認できます。通信の変更は対象の次の起動で反映されます。登録削除後も保存データは残ります。同名で再登録しても復元されません。
+
+Replace `ID` with the first column from the list. Adding defaults to `--auto on --offline off` and starts immediately. Check completion with `profile list`. Network changes apply on the next profile start. Deleting a registration retains the files. Reusing the name does not restore them.
+
+### 同梱設定ファイル / Included configuration files
+
+- `stream.default.json` / `stream.example.json` — 新規の共通設定と同じ内容です。実際のファイル名は `stream.json`。Both contain the initial host settings. Use `stream.json` for live settings.
+- `profiles.default.json` — Main だけの初期状態です。`profiles.json` がない場合も同じです。Main only, also used when `profiles.json` is missing.
+- `profiles.example.json` — Main と停止中の時計の例です。既存IDを維持し、追加には管理画面かCLIの自動採番を推奨します。Example with Main and a stopped clock. Keep existing IDs and prefer the dashboard or CLI to generate new ones.
+
+| ファイル / File | 設定 / Fields | 値 / Values |
+|---|---|---|
+| stream.json | AuthMode / UserID | `tailscale` or `password` / 1–64 ASCII letters, digits or `._@-` (default `rbr`). パスワードは管理画面で別途設定 / Set the password separately in the dashboard. |
+| stream.json | StartURL | Main は空文字・`template`・HTTP(S) URL。追加分は各テンプレート。外部通信許可時のみ / Main accepts an empty string, `template` or an HTTP(S) URL. Other profiles use their templates. Online only. |
+| stream.json | FPS / Mbps | 15, 30, 45, 60 / 1–50 Mbps (CBR) |
+| stream.json | Encoding / Codec | `auto` or `cpu` / `auto` (Selkies) |
+| stream.json | Audio | `true` で受信選択可、`false` で全配信無音 / Allow reception or disable audio for all profiles |
+| stream.json | Width / Height / Scale | 初期サイズ・Chrome倍率 / Initial dimensions and Chrome scale (50–200%, step 5) |
+| profiles.json | ID / Name | `main` or 16 lowercase hex digits / 1–48 characters, unique |
+| profiles.json | Auto / Offline | 自動起動・時計限定 / Auto-start and clock-only mode (booleans) |
+| profiles.json | FixedResolution / Width / Height | 固定の有無とサイズ / Lock size and dimensions. Use 0 for both to inherit. |
+
+幅・高さは各320〜3840、幅は8の倍数、高さは偶数、合計8,294,400画素以下です。初期ファイルのコピーは新規作成時だけにしてください。共通設定の再読み込みは `config apply --yes` で、両ファイルの検証後にアプリ全体が再起動します。自動起動・自動共有の設定を先に確認してください。
+
+Dimensions must be 320–3840, width divisible by 8, height even, at most 8,294,400 pixels. Only copy defaults for a new setup. To reload files, `config apply --yes` validates both and restarts the whole app. Check AutoStart and AutoShare first.
+
+<a id="app-updates"></a>
+## アプリ本体の更新 / Application updates
+
+v0.2.0-beta.1 以降は、PCの管理画面下部で「更新を確認」→「変更内容」→「更新して再起動」を選べます。更新は手動です。配信中の作業を終え、設定と記録をバックアップし、自動起動・自動共有設定を確認してください。スマホのプレイヤーからは実行できません。
+
+From v0.2.0-beta.1, use **Check for updates**, review **Release notes**, then select **Update and restart** on the PC dashboard. Updates are manual and unavailable in the player. Finish active sessions, back up settings and progress, and check AutoStart and AutoShare before applying.
+
+| OS | 確認のみ / Check only | 適用 / Apply |
+|---|---|---|
+| Windows | `.\TailtomyBrowser-cli.exe update check` | `.\TailtomyBrowser-cli.exe update apply --yes` |
+| Linux | `./tailtomy-browser update check` | `./tailtomy-browser update apply --yes` |
+
+- 同じユーザー・同じフォルダーで実行します。確認だけでは配信は止まりません。適用すると全配信・共有を終了します。管理画面版は保存済み設定で再起動します。停止中はそのまま、コンソール版は更新後に手動で `start` してください。
+- 操作時にPCからGitHubへ接続します。配信ブラウザの外部通信設定とは別です。ベータ版では次のベータと正式版、正式版では正式版だけを対象にします。公式リリースの直近100件から選び、対象OSのアーカイブ全体を取得します。GitHub APIのSHA-256と実行ファイルのバージョンを検証します。GitHubと公開者を信頼する方式で、独立した署名検証は行いません。
+- 自分だけが書き込めるフォルダーで、元のファイル名を維持してください。Windowsは本体とCLIの両方が必要です。更新対象は実行ファイルのみです。設定、プロファイル、テンプレート、同梱資料は上書きしません。最新の資料はGitHubを参照してください。
+- 旧実行ファイルはアプリの隣の `tailtomy-backup-*` に残ります。差し替えや起動確認に失敗した場合は復元を試みます。再起動後に問題があれば全プロセスを終了し、旧実行ファイル一式を元の場所へ戻してください。設定やデータは別途バックアップが必要です。
+
+Use the same account and installation directory. Checking keeps streams running. Applying ends all streams and sharing. The GUI relaunches with saved settings. A stopped app stays stopped. For console sessions, run `start` again manually.
+
+The host contacts GitHub on request, independently of the streaming browser's network setting. Beta builds consider beta and stable versions. Stable builds consider stable versions only. The updater selects from the first 100 official releases, downloads the complete platform archive, checks GitHub's SHA-256 digest and probes the executable versions. This trusts GitHub and the publisher. There is no independent signature check.
+
+Use a private writable folder and keep the original filenames, including both Windows executables. Only executables are replaced. Settings, profiles, templates and bundled documentation remain untouched. See GitHub for current documentation. Previous binaries remain in a local `tailtomy-backup-*` directory. The updater attempts rollback on replacement or startup handshake failure. For problems after restart, quit all instances and restore the previous binaries together. Back up user data separately.

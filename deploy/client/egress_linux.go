@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func startEgress() (string, func(), error) {
+func startEgress(trialName string) (string, func(), error) {
 	fail := errors.New("LAN隔離を準備できないため、ブラウザを起動しませんでした。")
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {

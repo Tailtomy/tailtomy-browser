@@ -44,12 +44,16 @@ function initLanguage() {
     if (wsl) wsl.href = wsl.href.replace('/ja-jp/', '/en-us/');
   }
   const button = document.getElementById('language');
-  button.textContent = uiLang==='ja' ? 'English' : '日本語';
   button.lang = uiLang==='ja' ? 'en' : 'ja';
+  button.title = uiLang==='ja' ? 'Switch to English' : '日本語に切り替え';
+  button.setAttribute('aria-label',button.title);
+  button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
+  </svg><span class="lang-full">${uiLang==='ja'?'English':'日本語'}</span><span class="lang-short">${button.lang.toUpperCase()}</span>`;
   button.onclick = () => {
-    if (typeof dirty !== 'undefined' && dirty && !confirm(tr('未保存の変更を破棄して言語を切り替えますか？'))) return;
+    if (typeof allowLanguageChange === 'function' && !allowLanguageChange()) return;
     try { localStorage.setItem('rbr.language',button.lang); }
-    catch { alert(tr('この端末で言語を保存できません。')); return; }
+    catch { (typeof toast === 'function' ? toast : window.alert)(tr('この端末で言語を保存できません。')); return; }
     location.reload();
   };
 }

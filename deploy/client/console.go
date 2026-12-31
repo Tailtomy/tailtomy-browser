@@ -22,7 +22,7 @@ import (
 var cliOnly string
 var restartOption = regexp.MustCompile(`^--?(headless|software|gpu=(auto|/dev/dri/renderD[0-9]+))$`)
 
-const usage = "consent | setup | start [--share] | auth set | status | share stop | stop | config apply --yes"
+const usage = "consent | setup | start [--share] | auth set | status | share stop | stop | config apply --yes | profile help | update check | update apply --yes"
 
 func msg(ja, en string) string {
 	if nativeJapanese() {
@@ -49,6 +49,20 @@ func (a *app) controlRequest(w http.ResponseWriter, r *http.Request) {
 	op := r.URL.RawQuery
 	state := a.current().State
 	switch op {
+	case "update-dir":
+		dir, e := installDir()
+		if e != nil {
+			w.WriteHeader(409)
+			return
+		}
+		fmt.Fprint(w, dir)
+		return
+	case "update-apply":
+		a.updateRequest(w, r, true)
+		return
+	case "profile":
+		a.profileControl(w, r)
+		return
 	case "options":
 		for i, arg := range os.Args[1:] {
 			if (arg == "--gpu" || arg == "-gpu") && i+2 < len(os.Args) {
@@ -83,8 +97,14 @@ func (a *app) controlRequest(w http.ResponseWriter, r *http.Request) {
 	}
 }
 func control(key, op string) (string, error) {
+	return controlBody(key, op, nil)
+}
+func controlBody(key, op string, body io.Reader) (string, error) {
 	c := http.Client{Timeout: 4 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	r, _ := http.NewRequest("POST", origin+"/control?"+op, nil)
+	if op == "update-apply" {
+		c.Timeout = 215 * time.Second
+	}
+	r, _ := http.NewRequest("POST", origin+"/control?"+op, body)
 	r.Header.Set("X-Control", key)
 	resp, e := c.Do(r)
 	if e != nil {
@@ -94,7 +114,7 @@ func control(key, op string) (string, error) {
 	if resp.StatusCode != 200 && resp.StatusCode != 202 {
 		return "", errors.New("control refused")
 	}
-	b, e := io.ReadAll(io.LimitReader(resp.Body, 512))
+	b, e := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	return string(b), e
 }
 func setupCredential(path string) error {
@@ -158,6 +178,12 @@ func commandLine() bool {
 	return true
 }
 func runCLI(args []string) error {
+	if len(args) > 0 && args[0] == "update" {
+		return updateCLI(args[1:])
+	}
+	if len(args) > 0 && args[0] == "profile" {
+		return profileCLI(args[1:])
+	}
 	for _, s := range args {
 		if strings.ContainsAny(s, " \t\r\n") {
 			return errors.New(usage)
@@ -225,7 +251,8 @@ func runCLI(args []string) error {
 		a := &app{}
 		a.loadSettings(path)
 		_, e = os.Stat(path)
-		if e != nil || a.warning != "" || !a.readyFor(a.saved) {
+		_, profileErr := newFleet(a, "", a.saved)
+		if e != nil || profileErr != nil || a.warning != "" || !a.readyFor(a.saved) {
 			return errors.New(msg("設定または認証情報が無効です。停止しません。", "Invalid settings or credentials. App not stopped."))
 		}
 		exe, e := os.Executable()

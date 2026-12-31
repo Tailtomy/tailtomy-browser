@@ -9,10 +9,10 @@ python3 package_trial.py
 
 生成先は `dist/` です。期待する成果物は次のとおりです。
 
-- `tailtomy-browser-v0.1.0-beta.3-windows-x64.zip`
-- `tailtomy-browser-v0.1.0-beta.3-linux-x64.tar.gz`
+- `tailtomy-browser-v0.2.0-beta.1-windows-x64.zip`
+- `tailtomy-browser-v0.2.0-beta.1-linux-x64.tar.gz`
 
-アーカイブには `TEMPLATES.md`、`layout.yaml`、`README.txt` / `README.en.txt`、`tailscale-guide.html` / `tailscale-guide.en.html`、`sample.json` / `sample-v2.json` と `sample.en.json` / `sample-v2.en.json`、`LICENSE.txt`、`licenses/` を収録します。ソーステストは Windows / Linux 実機での動作確認を代替しません。
+アーカイブには `stream.default.json`、`profiles.default.json`、`stream.example.json`、`profiles.example.json`、 `TEMPLATES.md`、`layout.yaml`、`README.txt` / `README.en.txt`、`tailscale-guide.html` / `tailscale-guide.en.html`、`sample.json` / `sample-v2.json` と `sample.en.json` / `sample-v2.en.json`、`LICENSE.txt`、`licenses/` を収録します。ソーステストは Windows / Linux 実機での動作確認を代替しません。
 
 配布物は未署名です。公開前にアーカイブ内のファイル一覧と SHA-256 を確認してください。第三者のライセンス表示は `licenses/` にあります。
 
@@ -25,7 +25,7 @@ cd deploy/client
 python3 package_trial.py
 ```
 
-The expected output in `dist/` is `tailtomy-browser-v0.1.0-beta.3-windows-x64.zip` and `tailtomy-browser-v0.1.0-beta.3-linux-x64.tar.gz`. Each archive includes `TEMPLATES.md`, `layout.yaml`, Japanese and English readmes and Tailscale guides, localized sample data, `LICENSE.txt`, and `licenses/`. Source tests do not replace testing on Windows and Linux systems.
+The expected output in `dist/` is `tailtomy-browser-v0.2.0-beta.1-windows-x64.zip` and `tailtomy-browser-v0.2.0-beta.1-linux-x64.tar.gz`. Each archive includes `stream.default.json`, `profiles.default.json`, `stream.example.json`, `profiles.example.json`, `TEMPLATES.md`, `layout.yaml`, Japanese and English readmes and Tailscale guides, localized sample data, `LICENSE.txt`, and `licenses/`. Source tests do not replace testing on Windows and Linux systems.
 
 The packages are unsigned. Check archive contents and SHA-256 before publishing. Third-party license notices are in `licenses/`.
 
@@ -56,3 +56,7 @@ The browser extension source is in [tab-reader](deploy/client/tab-reader). The b
 The workflow tests and builds both targets on Ubuntu for main pushes, manual runs and v-prefixed tags. Artifacts are retained for seven days. Treat logs and artifacts in public repositories as public. Only a newly pushed lightweight tag matching the package version at the tip of main can trigger a release in a public non-fork repository with `ENABLE_RELEASES=true`. Beta tags are prereleases. Stable tags are regular releases. The release job attaches both archives and their SHA-256 files and adds the actual hashes to the bilingual notes. Manual runs only build.
 
 Linux 版には新規 Ubuntu 向けの setup-ubuntu.sh を同梱します。The Linux archive also includes setup-ubuntu.sh for fresh Ubuntu installations.
+
+配布バージョンは `deploy/client/version.txt` の1行で指定します。Goの埋め込みと配布スクリプトで共有します。将来の更新でも `--update-version` と `--after-update` の起動確認手順と配布ファイル名を維持してください。
+
+Set the release version in `deploy/client/version.txt`. Both the embedded version and the packager use this file. Preserve the executable names and the `--update-version` and `--after-update` handshakes for future upgrades.

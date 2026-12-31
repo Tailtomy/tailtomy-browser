@@ -42,8 +42,6 @@ var trialVolume = "remote-browser-linux-trial-profile-v10"
 
 const owner = "remote-browser.linux-trial=v10"
 
-var containerID string
-
 func docker(args ...string) *exec.Cmd {
 	c := cmd("/usr/bin/docker", append([]string{"--host", dockerSocket()}, args...)...)
 	c.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + os.Getenv("HOME"), "LANG=C.UTF-8"}
@@ -92,6 +90,9 @@ func chooseGPU(path string, wait time.Duration) (string, error) {
 	}
 }
 func runArgs(cfg settings, gpu, fixture, network string) []string {
+	return instanceArgs(cfg, gpu, fixture, network, trialName, trialVolume)
+}
+func instanceArgs(cfg settings, gpu, fixture, network, trialName, trialVolume string) []string {
 	displayFlag := "--kiosk"
 	if cfg.BrowserMode == "fullscreen" {
 		displayFlag = "--start-fullscreen"
@@ -110,16 +111,22 @@ func runArgs(cfg settings, gpu, fixture, network string) []string {
 	if gpu != "" {
 		args = append(args, "--mount", "type=bind,source="+gpu+",target=/dev/dri/renderD128", "-e", "DRINODE=/dev/dri/renderD128")
 	}
+	audioMode := "true"
+	if !cfg.Audio {
+		audioMode = "false|locked"
+	}
 	for _, v := range []string{
 		"AUTO_GPU=false", "PIXELFLUX_WAYLAND=false", "HARDEN_DESKTOP=true", "NO_WEBCAM=true", "NO_GAMEPAD=true",
 		"SELKIES_ADDR=127.0.0.1",
-		"SELKIES_AUDIO_ENABLED=" + strconv.FormatBool(cfg.Audio) + "|locked", "SELKIES_USE_CPU=" + strconv.FormatBool(cfg.Encoding == "cpu"),
-		"SELKIES_ENCODER=" + cfg.Codec, fmt.Sprintf("SELKIES_VIDEO_BITRATE=%d", cfg.Mbps*1000),
-		fmt.Sprintf("SELKIES_FRAMERATE=%d", cfg.FPS), "SELKIES_MANUAL_RESOLUTION=true|locked", "SELKIES_ENABLE_RESIZE=false|locked",
-		"SELKIES_MANUAL_WIDTH=" + strconv.Itoa(cfg.Width), "SELKIES_MANUAL_HEIGHT=" + strconv.Itoa(cfg.Height),
+		"SELKIES_AUDIO_ENABLED=" + audioMode, "SELKIES_USE_CPU=" + strconv.FormatBool(cfg.Encoding == "cpu"),
+		fmt.Sprintf("SELKIES_VIDEO_BITRATE=%d", cfg.Mbps*1000),
+		fmt.Sprintf("SELKIES_FRAMERATE=%d", cfg.FPS), "SELKIES_ENABLE_RESIZE=" + strconv.FormatBool(!cfg.FixedResolution) + "|locked",
 		fmt.Sprintf("CHROME_CLI=--user-data-dir=/config/rbr-profile --no-first-run --force-device-scale-factor=%.2f %s file:///opt/rbr-test.html", float64(cfg.Scale)/100, displayFlag),
 	} {
 		args = append(args, "-e", v)
+	}
+	if cfg.FixedResolution {
+		args = append(args, "-e", "SELKIES_MANUAL_RESOLUTION=true|locked", "-e", "SELKIES_MANUAL_WIDTH="+strconv.Itoa(cfg.Width), "-e", "SELKIES_MANUAL_HEIGHT="+strconv.Itoa(cfg.Height))
 	}
 	for _, v := range streamPolicy() {
 		args = append(args, "-e", v)
@@ -181,6 +188,9 @@ func (a *app) launch(_ string, cfg settings) (*exec.Cmd, func(), error) {
 	if err = os.Chmod(fixture, 0644); err != nil {
 		return nil, nil, err
 	}
+	suffix := a.suffix()
+	trialVolume := trialVolume + suffix
+	name := trialName + suffix
 	label, e := dockerOutput(5*time.Second, "volume", "inspect", "--format", `{{index .Labels "remote-browser.linux-trial"}}`, trialVolume)
 	if e != nil {
 		_, err = dockerOutput(5*time.Second, "volume", "create", "--label", owner, trialVolume)
@@ -195,19 +205,19 @@ func (a *app) launch(_ string, cfg settings) (*exec.Cmd, func(), error) {
 	}
 	network := "none"
 	stopEgress := func() {}
-	if online {
-		network, stopEgress, err = startEgress()
+	if cfg.Online {
+		network, stopEgress, err = startEgress(name)
 		if err != nil {
 			return nil, nil, err
 		}
 	}
-	id, e := dockerOutput(40*time.Second, runArgs(cfg, gpu, fixture, network)...)
+	id, e := dockerOutput(40*time.Second, instanceArgs(cfg, gpu, fixture, network, name, trialVolume)...)
 	if e != nil || !regexp.MustCompile("^[a-f0-9]{64}$").MatchString(id) {
 		stopEgress()
 		err = errors.New("配信用コンテナを開始できません。同名の起動済みコンテナやGPU設定を確認してください。")
 		return nil, nil, err
 	}
-	containerID = id
+	a.backendID = id
 	cleanup := func() {
 		defer stopEgress()
 		// Give the dedicated browser a normal window close before stopping its X server.
@@ -219,8 +229,8 @@ func (a *app) launch(_ string, cfg settings) (*exec.Cmd, func(), error) {
 }
 
 // Only the streaming container's loopback is reachable. Never expose a Selkies TCP port.
-func backendTransport() *http.Transport {
-	id := containerID
+func (a *app) backendTransport() *http.Transport {
+	id := a.backendID
 	return &http.Transport{MaxIdleConnsPerHost: 8, IdleConnTimeout: 30 * time.Second, ResponseHeaderTimeout: 15 * time.Second, DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if id == "" || addr != "127.0.0.1:18768" {
 			return nil, errors.New("invalid backend")
@@ -247,8 +257,8 @@ func backendTransport() *http.Transport {
 		return conn, nil
 	}}
 }
-func protected() bool {
-	tr := backendTransport()
+func (a *app) protected() bool {
+	tr := a.backendTransport()
 	defer tr.CloseIdleConnections()
 	client := http.Client{Transport: tr, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	r, e := client.Get(local + "/")
@@ -258,3 +268,5 @@ func protected() bool {
 	r.Body.Close()
 	return r.StatusCode == 200
 }
+
+func (a *app) prepareAudio(cfg settings) bool { return true }

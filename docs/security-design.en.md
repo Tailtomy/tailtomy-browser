@@ -2,9 +2,11 @@
 
 [README](../README.en.md) · [日本語](security-design.md) · [Settings and commands](../SETTINGS.md) · [Report a vulnerability](../SECURITY.md)
 
-This guide covers **v0.1.0-beta.3** on Windows 11 (WSL 2) and Linux (rootless Docker).
+This guide covers **v0.2.0-beta.1** on Windows 11 (WSL 2) and Linux (rootless Docker).
 
 **Your phone sees a virtual display running a dedicated browser.** Your everyday desktop stays off the stream. The browser keeps running on your PC when you close the player. Dialogs on the virtual display are visible too. A separate display does not guarantee file isolation.
+
+**All running profiles share the same access policy.** Anyone who can use the player can switch between them. Use the host dashboard or local CLI to stop profiles you do not want to share. Keep `control.key` private. Removing a registration leaves the browser data and records on disk.
 
 ## Before you share
 
@@ -94,3 +96,9 @@ Record backups include URLs and notes. Do not rely on them to restore browser si
 - **Linux beta.3** — A separate offline rootless Docker test with a fresh volume confirmed renderer protections, GPU device use, updated clock previews, scrolling and reload. Unauthenticated local access returned 403, authorized requests returned 200 and WebSocket upgrade returned 101. The [settings check](../deploy/client/policy_check_test.py) confirmed empty file transfer directions and disabled clipboard, commands, microphone, webcam, printing, gamepads and view-only sharing.
 - **Earlier Windows checks** — In one test setup the phone could connect with Tailscale on the intended network, but not with Tailscale off or with a different account. The streamed browser could not open the tested router or dashboard addresses. These checks predate beta.2.
 - **Limits** — These checks did not establish identical behavior in a fresh WSL distribution, clipboard or transfer behavior on every device, or blocking of every possible LAN route. They are configuration and runtime checks, not an independent security audit.
+
+## Application updates
+
+Updates require a manual request from the PC dashboard or the same OS user's CLI. The phone player has no update controls. The host contacts GitHub on request even if external networking for the streaming browser is disabled. Protect the dashboard URL and `control.key`, which authorizes update requests.
+
+The updater uses the official repository's releases, checks the archive against GitHub's SHA-256 metadata over HTTPS, and extracts only the expected executable names. It then runs the staged binaries to check their versions. This trusts GitHub and the publisher. No independent signature protects against a compromised release source. Run without elevated privileges in a private writable directory. [Recovery and precautions](../SETTINGS.md#app-updates)

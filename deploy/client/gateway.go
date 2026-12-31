@@ -55,6 +55,9 @@ var trialOrigin = regexp.MustCompile(`^https://rbr-v10[.][a-z0-9-]+[.]ts[.]net$`
 const noMotion = `<script>for(const key of ["DeviceMotionEvent","DeviceOrientationEvent"]){try{Object.defineProperty(window,key,{value:undefined,configurable:true})}catch{}}</script>`
 
 func streamSensors(r *http.Response) error {
+	if r.Request.URL.Path == "/selkies-core.js" {
+		return receiverScript(r)
+	}
 	if r.Request.URL.Path != "/" || r.StatusCode != 200 || r.Request.Method != "GET" || !strings.HasPrefix(r.Header.Get("Content-Type"), "text/html") {
 		return nil
 	}
@@ -99,44 +102,17 @@ func (a *app) displayProxy(password, token string, peer func(string) bool) http.
 	verify := verifier{cred: a.credentials}
 	basic := a.active != nil && a.active.AuthMode == "password"
 
-	player := a.player
 	monitorOrigin := ""
 	if !basic && dedicatedSocket() != "" {
 		if pinned := os.Getenv("RBR_TRIAL_ORIGIN"); trialOrigin.MatchString(pinned) {
 			monitorOrigin = pinned
 		}
 	}
-	backend, _ := url.Parse(local)
-	proxy := &httputil.ReverseProxy{
-		Rewrite: func(p *httputil.ProxyRequest) {
-			p.SetURL(backend)
-			if p.Out.URL.Path == "/" && p.Out.Method == "GET" {
-				p.Out.Header.Set("Accept-Encoding", "identity")
-				p.Out.Header.Del("If-None-Match")
-				p.Out.Header.Del("If-Modified-Since")
-			}
-			p.Out.Host = p.In.Host
-			if platformName == "WINDOWS" {
-				p.Out.SetBasicAuth("rbr", password)
-			} else {
-				p.Out.Header.Del("Authorization")
-			}
-			for k := range p.Out.Header {
-				if strings.HasPrefix(strings.ToLower(k), "tailscale-") {
-					p.Out.Header.Del(k)
-				}
-			}
-			// Never forward the local display cookie to the browser service.
-			p.Out.Header.Del("Cookie")
-			for _, c := range p.In.Cookies() {
-				if c.Name != localCookie {
-					p.Out.AddCookie(c)
-				}
-			}
-		},
-		ModifyResponse: streamSensors,
-		Transport:      backendTransport(),
-		ErrorHandler:   func(w http.ResponseWriter, _ *http.Request, _ error) { w.WriteHeader(502) },
+	var dispatch http.Handler
+	if a.fleet != nil {
+		dispatch = a.fleet
+	} else {
+		dispatch = a.mediaHandler(a.player, password)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		allowed := false
@@ -190,6 +166,43 @@ func (a *app) displayProxy(password, token string, peer func(string) bool) http.
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		dispatch.ServeHTTP(w, r)
+	})
+}
+func (a *app) mediaHandler(player *player, password string) http.Handler {
+	backend, _ := url.Parse(a.endpointURL())
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(p *httputil.ProxyRequest) {
+			p.SetURL(backend)
+			if (p.Out.URL.Path == "/" || p.Out.URL.Path == "/selkies-core.js") && p.Out.Method == "GET" {
+				p.Out.Header.Set("Accept-Encoding", "identity")
+				p.Out.Header.Del("If-None-Match")
+				p.Out.Header.Del("If-Modified-Since")
+			}
+			p.Out.Host = p.In.Host
+			if platformName == "WINDOWS" {
+				p.Out.SetBasicAuth("rbr", password)
+			} else {
+				p.Out.Header.Del("Authorization")
+			}
+			for k := range p.Out.Header {
+				if strings.HasPrefix(strings.ToLower(k), "tailscale-") {
+					p.Out.Header.Del(k)
+				}
+			}
+			// Never forward the local display cookie to the browser service.
+			p.Out.Header.Del("Cookie")
+			for _, c := range p.In.Cookies() {
+				if c.Name != localCookie {
+					p.Out.AddCookie(c)
+				}
+			}
+		},
+		ModifyResponse: streamSensors,
+		Transport:      a.backendTransport(),
+		ErrorHandler:   func(w http.ResponseWriter, _ *http.Request, _ error) { w.WriteHeader(502) },
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/play/") && player != nil {
 			player.ServeHTTP(w, r)
 			return

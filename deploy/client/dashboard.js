@@ -6,28 +6,29 @@ history.replaceState(null, '', '/');
 if (token) sessionStorage.setItem('panel', token);
 const headers = {'X-Panel': token};
 let previous = '', exiting = false, pending = false;
-const numbers = ['Width','Height','FPS','Mbps','Scale'];
+const numbers = ['FPS','Mbps'];
 const options = ['AutoStart','AutoShare','OpenDashboard','Online'];
-const fields = [...numbers,'Codec','Encoding','Audio','AuthMode','UserID','BrowserMode'];
+const fields = [...numbers,'Encoding','AuthMode','UserID','BrowserMode'];
 
 function startURL(){
   return el('startMode').value==='template'?'template':el('startMode').value==='custom'?el('StartURL').value.trim():'';
 }
 const profiles = Array.from(el('profiles').children);
 let credentialReady=false, saved, activeSettings, presets, warning='', dirty=false, saving=false;
-const same = (a,b) => [...fields,...options].every(k=>a[k]===b[k])&&(a.StartURL||'')===(b.StartURL||'');
-const describe = s => [s.Width+' × '+s.Height,s.FPS+' FPS',s.Mbps+' Mbps',
-  ({h264enc:'H.264',vp9enc:'VP9',av1enc:'AV1'})[s.Codec],s.Encoding==='cpu'?'CPU':tr('自動'),
-  s.Scale+'%',s.BrowserMode==='fullscreen'?tr('通常の全画面（F11）'):tr('キオスク（標準）'),s.Audio?tr('音声オン'):tr('音声オフ'),s.AuthMode==='tailscale'?tr('Tailscaleのみ'):'ID '+s.UserID,!s.Online||!s.StartURL?tr('時計'):s.StartURL==='template'?tr('テンプレート'):tr('指定URL'),
+function allowLanguageChange(){return !dirty||confirm(tr('未保存の変更を破棄して言語を切り替えますか？'))}
+const same = (a,b) => [...fields,...options,'Audio'].every(k=>a[k]===b[k])&&(a.StartURL||'')===(b.StartURL||'');
+const describe = s => [s.FPS+' FPS',s.Mbps+' Mbps',
+  s.Encoding==='cpu'?'CPU':tr('自動'),
+  s.BrowserMode==='fullscreen'?tr('通常の全画面（F11）'):tr('キオスク（標準）'),s.Audio?tr('音声オン'):tr('音声オフ'),s.AuthMode==='tailscale'?tr('Tailscaleのみ'):'ID '+s.UserID,!s.Online||!s.StartURL?tr('時計'):s.StartURL==='template'?tr('テンプレート'):tr('指定URL'),
   s.AutoStart?tr('自動開始'):tr('手動開始'),s.OpenDashboard?tr('管理画面を開く'):tr('管理画面を開かない'),
   s.Online?tr('外部通信オン'):tr('外部通信オフ'),s.AutoShare?tr('自動共有'):tr('手動共有')].join(' · ');
 function readSettings(){
-  const values={};
+  const values={Width:saved.Width,Height:saved.Height,Scale:saved.Scale};
   for(const k of numbers) values[k]=Number(el(k).value);
   values.BrowserMode=el('BrowserMode').value;
-  values.Codec=el('Codec').value;
+  values.Codec='auto';
   values.Encoding=el('Encoding').value;
-  values.Audio=el('Audio').value==='on';
+  values.Audio=saved?.Audio??true;
   values.AuthMode=el('AuthMode').value;
   values.UserID=values.AuthMode==='tailscale' ? saved.UserID : el('UserID').value;
   values.StartURL=startURL();
@@ -38,7 +39,7 @@ function fill(s){
   for(const k of options) el(k).checked=s[k];
   el('startMode').value=!s.StartURL?'clock':s.StartURL==='template'?'template':'custom';
   el('StartURL').value=el('startMode').value==='custom'?s.StartURL:'';
-  for(const k of fields) el(k).value=k==='Audio'?(s.Audio?'on':'off'):s[k];
+  for(const k of fields) el(k).value=s[k];
 }
 function tab(settings){
   el('settings').hidden=!settings;
@@ -87,7 +88,7 @@ function updateSettings(){
   el('current').textContent=activeSettings?tr('今回の起動設定　')+describe(activeSettings):tr('配信を開始すると、保存済みの設定が適用されます。');
   el('saved').textContent=tr('保存済み　')+describe(saved);
   profiles.forEach((button,i)=>button.setAttribute('aria-pressed',
-    String(['Width','Height','FPS','Mbps'].every(k=>draft[k]===presets[i][k]))));
+    String(numbers.every(k=>draft[k]===presets[i][k]))));
   el('save').disabled=saving||(!dirty&&!warning);
   el('form').querySelector('button').disabled=dirty||saving||(!skip&&!credentialReady);
   note(hint||tr('設定はこのPCのユーザー別フォルダーに保存します。配信用パスワードは保存しません。'),!!warning||dirty);
@@ -108,10 +109,10 @@ function syncSettings(data){
 el('settingsTab').onclick=()=>tab(true);
 el('homeTab').onclick=()=>tab(false);
 profiles.forEach((button,i)=>button.onclick=()=>{
-  for(const k of ['Width','Height','FPS','Mbps']) el(k).value=presets[i][k];
+  for(const k of numbers) el(k).value=presets[i][k];
   updateSettings();
 });
-el('reset').onclick=()=>{for(const k of fields)if(!['AuthMode','UserID','BrowserMode'].includes(k))el(k).value=k==='Audio'?'off':presets[1][k];updateSettings()};
+el('reset').onclick=()=>{for(const k of fields)if(!['AuthMode','UserID','BrowserMode'].includes(k))el(k).value=presets[1][k];updateSettings()};
 el('settings').oninput=e=>{
 
   updateSettings();
@@ -135,11 +136,6 @@ el('settings').onsubmit=async e=>{
       values.StartURL=u.href;
       if(el('startMode').value==='custom')el('StartURL').value=u.href;
     }catch{note(tr('認証情報を含まないHTTP・HTTPSの起動URLを入力してください。'),true);return}
-  }
-  if(values.Width*values.Height>3840*2160){
-    el('advanced').open=true;
-    note(tr('画面が大きすぎます。幅と高さの積を8,294,400以下にしてください。'),true);
-    return;
   }
   saving=true;
   updateSettings();
@@ -351,3 +347,104 @@ document.addEventListener('visibilitychange',diagnose);
   await refresh();
   if(!exiting || !el('end').hidden) setTimeout(poll,1200);
 })();
+
+// Only the local, authenticated panel can change the set of browser environments.
+let screenRows=[],screenEditing='',changingScreens=false;
+async function loadScreens(){
+ if(changingScreens||el('running').hidden)return;
+ try{
+  const r=await fetch('/profiles',{headers,cache:'no-store'});
+  if(!r.ok)return;
+  const rows=await r.json();
+  if(changingScreens||JSON.stringify(screenRows)===JSON.stringify(rows))return;
+  screenRows=rows;
+  el('screenRows').replaceChildren(...rows.map(x=>{
+   const row=document.createElement('div'),label=document.createElement('span');
+   const state={running:tr('稼働中'),starting:tr('起動中'),stopping:tr('停止中…'),stopped:tr('停止中')}[x.State];
+   label.textContent=x.Name+' · '+state+(x.Auto?' · '+tr('自動起動'):'')+' · '+(x.FixedResolution?(x.Width||(activeSettings||saved).Width)+' × '+(x.Height||(activeSettings||saved).Height):tr('自動解像度'))+(x.Error?' · '+tr(x.Error):'');
+   row.append(label);
+   function button(name,handler,disabled=false){
+    const b=document.createElement('button');b.textContent=name;b.onclick=handler;b.disabled=disabled;row.append(b);
+   }
+   const stopped=x.State==='stopped';
+   button(tr('編集'),()=>editScreen(x));
+   button(stopped?tr('起動'):tr('停止'),()=>{
+    if(stopped||confirm(x.Name+'\n'+tr('この配信を停止しますか？')))changeScreen({ID:x.ID,Op:stopped?'start':'stop'});
+   },!stopped&&x.State!=='running');
+   button(tr('削除'),()=>{
+    if(confirm(x.Name+'\n'+tr('一覧から削除しますか？ 保存データはPCに残り、再登録しても自動復元されません。')))changeScreen({ID:x.ID,Op:'delete'});
+   },!stopped||rows.length===1);
+   return row;
+  }));
+ }catch{}
+}
+function editScreen(x={}){
+ screenEditing=x.ID||'';
+ el('screenName').value=x.Name||'';
+ el('screenAuto').checked=x.Auto??true;
+ el('screenOffline').checked=!!x.Offline;
+ el('screenError').textContent='';
+ el('screenForm').hidden=false;el('screenName').focus();
+}
+async function changeScreen(body){
+ if(changingScreens)return;
+ changingScreens=true;
+ try{
+  const r=await fetch('/profiles',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw Error();
+  el('screenError').textContent='';
+  if(['add','edit','delete'].includes(body.Op))el('screenForm').hidden=true;
+ }catch{el('screenError').textContent=tr('設定を変更できません。名前の重複、稼働状態を確認してください。')}
+ finally{changingScreens=false;loadScreens()}
+}
+el('newScreen').onclick=()=>editScreen();
+el('cancelScreen').onclick=()=>{el('screenForm').hidden=true};
+el('screenForm').onsubmit=e=>{
+ e.preventDefault();
+ const values={ID:screenEditing,Op:screenEditing?'edit':'add',Name:el('screenName').value,Auto:el('screenAuto').checked,Offline:el('screenOffline').checked};
+ changeScreen(values);
+};
+setInterval(loadScreens,1700);
+
+const updateText = (ja,en) => uiLang==='ja' ? ja : en;
+const checkButton=el('updateCheck'), applyButton=el('updateApply'), updateResult=el('updateResult');
+el('appVersion').textContent='Tailtomy Browser '+appVersion;
+checkButton.textContent=updateText('更新を確認','Check for updates');
+applyButton.textContent=updateText('更新して再起動','Update and restart');
+let offeredVersion='', offeredDigest='';
+const updateNotes=el('updateNotes');
+updateNotes.textContent=updateText('変更内容','Release notes');
+async function hostUpdate(apply){
+  if(exiting||checkButton.disabled)return;
+  if(apply){
+    if(dirty||saving){updateResult.textContent=updateText('先に設定を保存してください。','Save your settings first.');return}
+    if(!offeredVersion||!confirm(updateText(
+      offeredVersion+' に更新します。すべての配信と共有を終了し、保存済みの自動起動・自動共有設定で再起動します。続けますか？',
+      'Install '+offeredVersion+'? All streams and sharing will stop. The app will restart using your saved AutoStart and AutoShare settings.'
+    )))return;
+  }
+  checkButton.disabled=true;
+  applyButton.hidden=updateNotes.hidden=true;
+  updateResult.textContent=apply?updateText('ダウンロード・検証中…','Downloading and verifying…'):updateText('GitHub に確認中…','Checking GitHub…');
+  try{
+    const r=await fetch('/update/'+(apply?'apply':'check'),{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({Latest:offeredVersion,Digest:offeredDigest})});
+    if(r.status===409){updateResult.textContent=updateText('配信の状態が落ち着いてから、更新を再確認してください。','Wait for a stable app state and check again.');return}
+    if(!r.ok)throw Error();
+    const result=await r.json();
+    if(apply){
+      exiting=true;
+      sessionStorage.removeItem('panel');
+      updateResult.textContent=result.Latest+updateText(' に更新しました。再起動後の管理画面をお使いください。',' installed. Use the new dashboard after restart.');
+    }else{
+      offeredVersion=result.Latest===result.Current?'':result.Latest;
+      offeredDigest=result.Digest;
+      updateNotes.href='https://github.com/Tailtomy/tailtomy-browser/releases/tag/'+encodeURIComponent(offeredVersion);
+      applyButton.hidden=updateNotes.hidden=!offeredVersion;
+      updateResult.textContent=offeredVersion?updateText('利用可能な更新　','Available update ')+offeredVersion:updateText('新しいバージョンはありません。','No newer version available.');
+    }
+  }catch{
+    updateResult.textContent=apply?updateText('更新完了を確認できません。バージョンとフォルダーの書き込み権限を確認してください。','Could not confirm installation. Check the version and folder permissions.'):updateText('更新情報を取得できません。時間をおいて再試行してください。','Could not check for updates. Try again later.');
+  }finally{checkButton.disabled=exiting}
+}
+checkButton.onclick=()=>hostUpdate(false);
+applyButton.onclick=()=>hostUpdate(true);

@@ -163,9 +163,46 @@ function homeSection(p){
  const cards=rows.filter(i=>active(i)&&!done(i)).slice(0,task?4:2).map(card).join('');
  return heading+(cards||'<p>'+(task?tr('残っているタスクはありません。'):tr('開催中のイベントはありません。'))+'</p>')+(task?btn('add','＋ '+p.title,p.key,'flat'):'');
 }
+const screenKey=location.pathname.match(/^\/play\/p\/([a-f0-9]{16})\//)?.[1]||'main';
+const screenPath=id=>id==='main'?'/play/':'/play/p/'+id+'/';
+let screenList=[];
+function screenLabel(){
+ const current=screenList.find(x=>x.ID===screenKey);
+ return current?`<div class="current-screen"><small>${tr('プロファイル')}</small><bdi>${esc(current.Name)}</bdi></div>`:'';
+}
+function screenPicker(){
+ const i=screenList.findIndex(x=>x.ID===screenKey);
+ if(i<0||screenList.length<2)return '';
+ const adjacent=offset=>screenList[(i+offset+screenList.length)%screenList.length].ID;
+ return btn('switchScreen','‹',adjacent(-1))+btn('screens',screenList[i].Name+'  ▾')+btn('switchScreen','›',adjacent(1));
+}
+let screenRequest=0;
+async function refreshScreens(){
+ const request=++screenRequest;
+ const response=await fetch('/play/screens',{headers:{'X-RBR-Play':'1'},cache:'no-store'});
+ if(!response.ok)return;
+ const list=await response.json();
+ if(request!==screenRequest||!Array.isArray(list))return;
+ if(!list.some(x=>x.ID===screenKey)){location.replace('/play/');return}
+ if(JSON.stringify(list)===JSON.stringify(screenList))return;
+ screenList=list;
+ const headerProfile=$('#headerProfile');
+ headerProfile.textContent=list.length===1?list[0].Name:'';
+ headerProfile.hidden=list.length!==1;
+ const picker=$('#screenPicker');
+ if(picker){picker.innerHTML=screenPicker();picker.hidden=list.length<2}
+ const label=$('#menuScreen');
+ if(label)label.innerHTML=screenLabel();
+ controls.get('screens').hidden=list.length<2;
+}
+function switchScreen(id,play){
+ if(id===screenKey){dialog.close();return}
+ if(!screenList.some(x=>x.ID===id))return;
+ location.replace(screenPath(id)+(play?'?view=stream':''));
+}
 function home(){
  const metrics=profile().pages?pages.slice(0,3):['task','exchange','growth'].map(firstPage).filter(Boolean);
- return `<div class="head"><h1>${tr('今日の予定')}</h1><small>${day.replaceAll('-','/')}（${weekdays[weekday]}）</small></div>
+ return `<div id="screenPicker" ${screenList.length<2?'hidden':''}>${screenPicker()}</div><div class="head"><h1>${tr('今日の予定')}</h1><small>${day.replaceAll('-','/')}（${weekdays[weekday]}）</small></div>
  <div class="metrics">${metrics.map(pageMetric).join('')}</div>
  ${!items.length&&!lib.active?`<article><h2>${tr('リストを作りましょう')}</h2><p>${tr('サンプルは後からまとめて解除できます。')}</p><div class="actions">${btn('sample',tr('サンプルを試す'),'','primary')}${btn('add',tr('手入力で始める'),'task')}</div></article>`:''}
  <div class="home"><section><button class="preview" data-a="stream"><span>${tr('配信を開く　▶')}</span><img hidden alt="${tr('配信プレビュー')}"></button><div id="monitor">${monitorBlock()}</div>
@@ -175,7 +212,7 @@ function home(){
 
 const file=(id,t)=>`<label class="file">${t}<input type="file" id="${id}" accept="${id==='upload'?'.yaml,.yml,':''}.json,application/json"></label>`;
 function templates(){
- return `<article><h2>${tr('配信レイアウト')}</h2><p>${esc(profile().name||tr('標準'))}</p><p>${tr('登録後に「適用」を押すと配信画面と監視条件が切り替わります。')}</p><div class="actions">${btn('design',tr('新規作成'))}${lib.active?btn('activate',tr('標準に戻す')):''}</div></article><article><h2>${tr('テンプレートを取り込む')}</h2><p>${tr('登録前に内容を確認できます。変更した項目と回数は同じIDで引き継ぎます。')}</p><div class="actions">${btn('sample',tr('サンプルを試す'))}${file('upload',tr('JSON / YAML を選択'))}</div></article>
+ return `<article><h2>${tr('配信レイアウト')}</h2><p>${esc(lib.sources.find(s=>s.pack.id===lib.activeId)?.pack.title||tr('標準'))}</p><p>${tr('登録後に「適用」を押すと配信画面と監視条件が切り替わります。')}</p><div class="actions">${btn('design',tr('新規作成'))}${lib.active?btn('activate',tr('標準に戻す')):''}</div></article><article><h2>${tr('テンプレートを取り込む')}</h2><p>${tr('登録前に内容を確認できます。変更した項目と回数は同じIDで引き継ぎます。')}</p><div class="actions">${btn('sample',tr('サンプルを試す'))}${file('upload',tr('JSON / YAML を選択'))}</div></article>
  <article><h2>${tr('URLから購読')}</h2><p>${tr('信頼できる GitHub の公開JSON / YAMLを指定します。自動更新は配信開始時と毎日 8:50（日本時間）です。')}</p><input id="feed" type="url" placeholder="https://raw.githubusercontent.com/…"><div class="actions">${btn('fetch',tr('内容を確認'),'','primary')}</div></article>
  <div class="head"><h2>${tr('登録中')}　${lib.sources.length}${tr('件')}</h2></div>
  ${lib.sources.map(s=>{
@@ -236,6 +273,7 @@ function render(){
  if(page==='home'){main.innerHTML=home();preview();return}
  let h=`<div class="head"><h1>${esc(labels[page])}</h1>${current?btn('add',tr('＋ 追加'),page,'primary'):''}</div>`;
  if(page==='more'){
+ h+=btn('editBar',tr('配信画面の設定')+' ›','','footerSettings');
  if(pages.length)h+=btn('editFooter',tr('フッター設定')+' ›','','footerSettings');
  const secondary=pages.filter(p=>!primary.includes(p));
  const hints={templates:tr('取り込み・自動更新'),notify:tr('停止検知・テスト'),backup:tr('保存・復元')};
@@ -296,7 +334,8 @@ function edit(i,stockOnly=false){
      const {url}=await api({op:'current'});
      if(!form.isConnected||!dialog.open)return;
      if(field.value!==before){status.textContent=tr('手入力した内容を残しました。');return}
-     if(before&&before!==url&&!confirm(tr('入力済みのリンクを次のURLに置き換えますか？\n')+url)){status.textContent=tr('元のリンクを残しました。');return}
+     if(before&&before!==url&&!await confirmAction(tr('入力済みのリンクを次のURLに置き換えますか？'),tr('置き換える'),url)){status.textContent=tr('元のリンクを残しました。');return}
+     if(!form.isConnected||!dialog.open||field.value!==before)return;
      field.value=url;
      status.textContent=tr('取得しました。認証コードや個人情報を含むURLは保存しないでください。');
    }catch(e){status.textContent=e.message}
@@ -364,7 +403,7 @@ document.addEventListener('change',e=>run(async()=>{
  if(id==='upload')return review(await api({op:'parse',text:await f.text()}));
  let v;try{v=JSON.parse(await f.text())}catch{throw Error(tr('JSONを読み取れません。'))}
 
- if(id==='restore'&&confirm(tr('現在の記録をすべて置き換えます。自動更新と配信レイアウトは解除されます。復元しますか？')))await change('restore',{backup:v},tr('復元しました'));
+ if(id==='restore'&&await confirmAction(tr('現在の記録をすべて置き換えます。自動更新と配信レイアウトは解除されます。復元しますか？'),tr('復元する')))await change('restore',{backup:v},tr('復元しました'));
 }));
 function nav(k){
  if(!Object.hasOwn(labels,k))return;
@@ -377,13 +416,17 @@ function captureSummary(p){
 function profileDetails(p){
  if(!p)return '';
  const summary=(p.pages||[]).map(pg=>esc(pg.title)+' ('+esc(baseLabels[pg.kind])+')').join(' ・ ');
- return `<h3>${esc(p.name)}</h3>${summary?'<p>'+summary+'</p>':''}<p>${captureSummary(p)}<br>${tr('起動ページ')} ・ ${esc(p.startUrl||tr('時計'))}<br>${tr('日付切り替え')} ・ ${p.dailyResetHour||0}:00 JST</p><p>${esc(p.message)}</p><ul>${links(p).map(i=>`<li>${esc(i.label)} ・ ${esc(i.url)}</li>`).join('')}</ul><small>${tr('起動URLはPC側でテンプレートを選んだ場合のみ次回から使用します。')}</small>`;
+ return `${summary?'<p>'+summary+'</p>':''}<p>${captureSummary(p)}<br>${tr('起動ページ')} ・ ${esc(p.startUrl||tr('時計'))}<br>${tr('日付切り替え')} ・ ${p.dailyResetHour||0}:00 JST</p><p>${esc(p.message)}</p><ul>${links(p).map(i=>`<li>${esc(i.label)} ・ ${esc(i.url)}</li>`).join('')}</ul><small>${tr('起動URLはPC側でテンプレートを選んだ場合のみ次回から使用します。')}</small>`;
 }
 function design(source){
- const pack=source?structuredClone(source.pack):{schema:1,id:newID(),title:tr('マイリスト'),revision:1,profile:{name:tr('マイリスト'),position:'bottom',startUrl:'',homeUrl:'',homeLabel:'',shortcuts:[],dailyResetHour:0,intervalSeconds:5,frameCount:4,region:{...fullRegion}},items:[]};
- if(source){if(source.url){pack.id=newID();pack.revision=1}else pack.revision++}
+ const pack=source?structuredClone(source.pack):{schema:1,id:newID(),title:tr('マイリスト'),revision:1,profile:{position:'bottom',startUrl:'',homeUrl:'',homeLabel:'',shortcuts:[],dailyResetHour:0,intervalSeconds:5,frameCount:4,region:{...fullRegion}},items:[]};
+ if(source){delete pack.profile.name;if(source.url){pack.id=newID();pack.revision=1}else pack.revision++}
  modal(tr('配信レイアウト'),'<form><p>'+tr('JSON または YAML を編集し、内容を確認して登録します。購読中の設定は別名で複製します。')+'</p><textarea id="layout" rows="15" spellcheck="false">'+esc(JSON.stringify(pack,null,2))+'</textarea><footer><button class="primary">'+tr('内容を確認')+'</button></footer></form>');
- $('dialog form').onsubmit=e=>{e.preventDefault();run(async()=>review(await api({op:'parse',text:$('#layout').value})))};
+ $('dialog form').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const edited=await api({op:'parse',text:$('#layout').value});
+  if(edited.profile&&source?.pack.profile?.name&&edited.id===source.pack.id)edited.profile.name=source.pack.profile.name;
+  return review(edited);
+ })};
 }
 function links(p=profile()){
  return [...(p.homeUrl?[{label:p.homeLabel||tr('ホーム'),url:p.homeUrl}]:[]),...(p.shortcuts||[])];
@@ -407,37 +450,160 @@ function streamBookmarks(){
  }
  modal(tr('ブックマーク'),html+'</div>');
 }
-function setBar(position,save=true){
- if(position==='top'||position==='bottom')stream.dataset.bar=position;
- bar.hidden=position==='hidden';$('#quick').hidden=bar.hidden;restoreBar.hidden=!bar.hidden;
- if(save)try{localStorage.setItem(barKey(),JSON.stringify([stream.dataset.bar,bar.hidden]))}catch{}
+const tools=['back','forward','reload','scrollLeft','scrollRight','bookmarks','monitor'];
+const controls=new Map([...bar.children].map(b=>[b.dataset.k||(b.dataset.a==='toggle'?'monitor':b.dataset.a),b]));
+const storageKey='rbr.streamLayout.v1'+(screenKey==='main'?'':'.'+screenKey);
+const viewport=matchMedia('(orientation: landscape)');
+const orientationMode=()=>viewport.matches?'landscape':'portrait';
+const panel=document.createElement('section');
+panel.id='barEditor';panel.hidden=true;stream.append(panel);
+let prefs,draft;
+function defaults(){
+ const p=profile(),order=[...new Set([...(p.buttons||[]),...tools])].filter(k=>tools.includes(k));
+ const enabled=(p.buttons||tools).filter(k=>!k.startsWith('scroll'));
+ return {order,enabled,side:p.position==='top'?'top':'bottom',hidden:p.position==='hidden',quick:false};
 }
-let layoutKey;
-const buttons=[...bar.children];
+function readLayout(){
+ let saved;
+ try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ const result={};
+ for(const mode of ['portrait','landscape']){
+   const x=saved?.[mode],c=result[mode]=defaults();
+   if(Array.isArray(x?.order)&&Array.isArray(x.enabled)){
+     c.order=[...new Set([...x.order,...tools])].filter(k=>tools.includes(k));
+     c.enabled=tools.filter(k=>x.enabled.includes(k));
+     c.side=x.side==='top'?'top':'bottom';c.hidden=x.hidden===true;c.quick=x.quick===true;
+   }else if(mode==='portrait'&&screenKey==='main'){
+     try{
+       const [side,hidden]=JSON.parse(localStorage.getItem('rbr.streamBar.'+(profile().name||'')+'.'+(profile().position||'bottom')));
+       if(['top','bottom'].includes(side)){c.side=side;c.hidden=!!hidden}
+     }catch{}
+   }
+ }
+ return result;
+}
+const root=document.documentElement.dataset;
+const modeOf=p=>p===draft&&draft?draft.turn:orientationMode();
+viewport.addEventListener('change',()=>{if(prefs&&!draft)paint(prefs)});
+function paint(p){
+ const mode=modeOf(p),c=p[mode];
+ stream.dataset.turn=mode;stream.dataset.bar=c.side;
+ bar.hidden=c.hidden;restoreBar.hidden=!c.hidden;
+ $('#quick').hidden=c.hidden||!c.quick;
+ for(const k of [...c.order,'screens','closeStream','barMenu']){
+   const b=controls.get(k);b.hidden=k==='screens'?screenList.length<2:tools.includes(k)&&!c.enabled.includes(k);bar.append(b);
+ }
+}
 function applyLayout(){
- const p=profile(),key=JSON.stringify(p);
- if(layoutKey===key)return;
- layoutKey=key;
- $('.brand').textContent=p.name||'Tailtomy Browser';
- document.title=p.name||'Tailtomy Browser';
- $('#quick').innerHTML=quickLinks();
- const order=p.buttons||['back','forward','reload','scrollLeft','scrollRight','bookmarks','monitor'];
- for(const button of buttons){
-   const action=button.dataset.a;
-   const name=action==='history'?button.dataset.k:action==='toggle'?'monitor':action;
-   const fixed=['closeStream','barMenu'].includes(name);
-   button.hidden=!fixed&&(!order.includes(name)||(name==='bookmarks'&&!visible('bookmark')));
+ const quick=$('#quick');
+ quick.innerHTML=quickLinks();
+ // Keep the strip to one row. The star opens the complete list.
+ if(quick.children.length>4){
+   while(quick.children.length>3)quick.lastElementChild.remove();
+   quick.insertAdjacentHTML('beforeend',btn('bookmarks',tr('すべて表示')));
  }
- for(const name of [...order,'closeStream','barMenu']){
-   const button=buttons.find(b=>(b.dataset.k||b.dataset.a)=== (name==='monitor'?'toggle':name));
-   if(button)bar.append(button);
- }
- let position=p.position||'bottom';
- try{const [side,hidden]=JSON.parse(localStorage.getItem(barKey())||'[]');if(side){stream.dataset.bar=side;position=hidden?'hidden':side}}catch{}
- setBar(position,false);
+ prefs=readLayout();paint(draft||prefs);
 }
-function barKey(){return 'rbr.streamBar.'+(profile().name||'')+'.'+(profile().position||'bottom')}
-
+function persist(p){
+ prefs={portrait:p.portrait,landscape:p.landscape};
+ try{localStorage.setItem(storageKey,JSON.stringify(prefs))}catch{toast(tr('この端末に設定を保存できませんでした。'))}
+ paint(prefs);
+}
+// Reset stale per-profile Selkies overrides before connecting.
+function primeReceiver(frame){
+ const width=Number(root.width),height=Number(root.height);
+ if(!width||!height)return;
+ const url=new URL(frame.src);
+ const prefix=(url.origin+url.pathname).replace(/[^a-zA-Z0-9._-]/g,'_')+'_';
+ try{
+   const fixed=root.fixed==='true';
+   const opts={scaleLocallyManual:fixed,force_aligned_resolution:false,manual_resolution:fixed};
+   if(fixed)Object.assign(opts,{manual_width:width,manual_height:height});
+   else for(const key of ['manual_width','manual_height'])localStorage.removeItem(prefix+key);
+   for(const [key,value] of Object.entries(opts)){
+     localStorage.setItem(prefix+key,String(value));
+   }
+ }catch{} // The host enforces the size even without local storage.
+}
+// Selkies can use a worker canvas instead of a video element. Some clients
+// also align both dimensions down to multiples of 16 (1368x808 -> 1360x800).
+function surfaces(frame){
+ const doc=frame?.contentDocument;
+ if(!doc)return [];
+ return [...doc.querySelectorAll('#videoStream,#videoWorkerCanvas,#videoCanvas')].filter(el=>el.getClientRects().length).map(el=>{
+   const video=el.tagName==='VIDEO';
+   return {el,video,w:video?el.videoWidth:el.width,h:video?el.videoHeight:el.height};
+ });
+}
+function streamStatus(){
+ const list=surfaces(stream.querySelector('iframe'));
+ return list.map(({el,w,h,video})=>el.id+' '+w+'×'+h+(video?' · '+el.readyState+' · '+el.currentTime.toFixed(1)+'s':'')).join(' / ')||tr('映像を待っています');
+}
+// Only opening a stream or explicitly requesting a redraw connects.
+function connectReceiver(){
+ stream.querySelector('iframe')?.remove();
+ if(stream.hidden)return;
+ const frame=document.createElement('iframe');
+ frame.title=tr('リモート配信');
+ frame.allow="autoplay; fullscreen; accelerometer 'none'; gyroscope 'none'; magnetometer 'none'";
+ frame.src=screenKey==='main'?'/':'/s/'+screenKey+'/';
+ primeReceiver(frame);
+ stream.append(frame);
+}
+function choices(p){
+ const c=p[modeOf(p)],wide=modeOf(p)==='landscape';
+ const row=(a,items,key)=>'<div class="bar-options">'+items.map(([v,t])=>btn(a,t,v,key===v?'primary':'')).join('')+'</div>';
+ return (draft?row('turn',[['portrait',tr('縦画面')],['landscape',tr('横画面')]],draft.turn):'')+
+ '<h3>'+tr('操作バーの位置')+'</h3>'+row('setBar',[['top',wide?tr('左側'):tr('上部')],['bottom',wide?tr('右側'):tr('下部')],['hidden',tr('非表示')]],c.hidden?'hidden':c.side)+
+ btn('quickBar',tr('ブックマークバー')+'　'+(c.quick?'ON':'OFF'),'',c.quick?'primary':'');
+}
+function editBar(){
+ const c=draft[modeOf(draft)],offset=panel.querySelector('article')?.scrollTop||0;
+ paint(draft);
+ panel.innerHTML='<div><h2>'+tr('配信画面の設定')+'</h2>'+btn('discardBar',tr('キャンセル'))+btn('saveBar',tr('保存'),'','primary')+'</div>'+
+ '<article>'+choices(draft)+'<p>'+tr('向きごとに設定できます。ホームとメニューは固定です。')+'</p>'+
+ c.order.map((k,i)=>'<div class="tool-row" data-tool="'+k+'"><label><input type="checkbox" '+(c.enabled.includes(k)?'checked':'')+'>'+esc(k==='monitor'?tr('停止監視'):controls.get(k).title)+'</label>'+
+ (i?btn('upTool','↑',k):'<span></span>')+(i<c.order.length-1?btn('downTool','↓',k):'<span></span>')+'</div>').join('')+
+ btn('resetBar',tr('初期設定に戻す'))+'</article>';
+ panel.querySelector('article').scrollTop=offset;
+}
+panel.onchange=e=>{
+ const k=e.target.closest('[data-tool]')?.dataset.tool;
+ if(!draft||!tools.includes(k))return;
+ const c=draft[modeOf(draft)];
+ c.enabled=c.order.filter(v=>v===k?e.target.checked:c.enabled.includes(v));paint(draft);
+};
+function editor(open){
+ draft=open?{...structuredClone(prefs),turn:orientationMode()}:null;
+ stream.hidden=panel.hidden=!open;
+ for(const el of [bar,$('#quick'),restoreBar])el.inert=open;
+ if(open)editBar();else{panel.replaceChildren();paint(prefs);render()}
+}
+// A separate HTML dialog preserves the editor or bookmark list underneath.
+let confirming=false;
+async function confirmAction(question,accept,detail=''){
+ if(confirming)return false;
+ const box=document.createElement('dialog');
+ box.setAttribute('aria-labelledby','confirmActionTitle');
+ box.innerHTML=`<h2 id="confirmActionTitle">${esc(question)}</h2>
+  <footer><button type="button" autofocus>${esc(tr('キャンセル'))}</button>
+  <button type="button" class="primary">${esc(accept)}</button></footer>`;
+ if(detail){
+   const text=document.createElement('p');
+   text.dir='ltr';text.textContent=detail;
+   box.querySelector('footer').before(text);
+ }
+ box.querySelector('button').onclick=()=>box.close();
+ box.querySelector('.primary').onclick=()=>box.close('accept');
+ confirming=true;
+ document.body.append(box);
+ try{
+   const closed=new Promise(resolve=>box.onclose=resolve);
+   box.showModal();
+   await closed;
+   return box.returnValue==='accept';
+ }finally{box.remove();confirming=false}
+}
 function openAddress(){
  if(document.documentElement.dataset.offline)return toast(tr('外部通信が無効です。'));
  modal(tr('接続先'),'<p id="connection" dir="ltr">'+tr('確認中…')+'</p><small>'+tr('接続先のドメインのみ表示します。')+'</small>'+
@@ -476,8 +642,8 @@ function drawMonitor(){
 }
 function showStream(){
  if(!stream.hidden)return;
- dialog.close();stream.hidden=false;
- const frame=document.createElement('iframe');frame.title=tr('リモート配信');frame.allow="autoplay; fullscreen; accelerometer 'none'; gyroscope 'none'; magnetometer 'none'";frame.src='/';stream.append(frame);drawMonitor();sync();
+ dialog.close();stream.hidden=false;applyLayout();
+ connectReceiver();drawMonitor();sync();
 }
 function closeStream(){stream.hidden=true;stream.querySelector('iframe')?.remove();if(lib)nav('home');else page='home';sync()}
 async function preview(){
@@ -514,6 +680,9 @@ async function subscribe(){
 async function action(a,k){
  const i=a==='shortcut'?links()[Number(k)]:items.find(v=>v.key===k),s=lib?.sources.find(v=>v.pack.id===k);
  switch(a){
+ case 'screens':
+   return modal(tr('配信先を切り替え'),'<div class="book-list">'+screenList.map(x=>btn('switchScreen',x.Name,x.ID,x.ID===screenKey?'primary':'')).join('')+'</div>');
+ case 'switchScreen':return switchScreen(k,!stream.hidden);
  case 'editFooter':return editFooter();
  case 'footerUp':case 'footerDown':case 'footerRemove':case 'footerAdd':case 'footerReset':return updateFooter(a,k);
  case 'footerSave':return change('footer',{footer:footerDraft?.map(footerID)??null});
@@ -527,10 +696,26 @@ async function action(a,k){
    return;
  case 'address':
    return openAddress();
+ case 'editBar':return editor(true);
+ case 'discardBar':return editor(false);
+ case 'saveBar':persist(draft);return editor(false);
+ case 'redrawStream':dialog.close();connectReceiver();return;
  case 'barMenu':
-   return modal(tr('配信メニュー'),(document.documentElement.dataset.offline?'':'<div class="book-list">'+btn('address',tr('接続先の確認・URL入力'))+'</div>')+'<h3>'+tr('操作バーの位置')+'</h3><div class="bar-options">'+[['top',tr('上部')],['bottom',tr('下部')],['hidden',tr('非表示')]].map(([side,name])=>btn('setBar',name,side,side===stream.dataset.bar?'primary':'')).join('')+'</div><small>'+tr('非表示にしても、画面端の丸いボタンで戻せます。設定はこの端末に保存されます。')+'</small>');
- case 'setBar':dialog.close();setBar(k);return;
- case 'restoreBar':setBar(stream.dataset.bar);return sync();
+   return modal(tr('配信メニュー'),`<div id="menuScreen">${screenLabel()}</div>`+(root.offline?'':'<div class="book-list">'+btn('address',tr('接続先の確認・URL入力'))+'</div>')+btn('redrawStream',tr('映像を再描画'))+'<p><small>'+esc(streamStatus())+'</small></p>'+choices(prefs)+'<p><small>'+tr('非表示にしても、画面端の丸いボタンで戻せます。設定はこの端末に保存されます。')+'</small></p>');
+ case 'turn':case 'setBar':case 'quickBar':case 'restoreBar':case 'upTool':case 'downTool':case 'resetBar':{
+   const p=draft||prefs,mode=modeOf(p),c=p[mode];
+   if(a==='turn'){if(!draft||!['portrait','landscape'].includes(k))return;draft.turn=k}
+   else if(a==='resetBar')p[mode]=defaults();
+   else if(a==='quickBar')c.quick=!c.quick;
+   else if(a==='restoreBar')c.hidden=false;
+   else if(a==='setBar'){c.hidden=k==='hidden';if(!c.hidden)c.side=k}
+   else{
+     const i=c.order.indexOf(k),j=i+(a==='upTool'?-1:1);
+     if(i>=0&&j>=0&&j<c.order.length)[c.order[i],c.order[j]]=[c.order[j],c.order[i]];
+   }
+   if(draft)return editBar();
+   dialog.close();persist(p);return;
+ }
  case 'closeStream':return closeStream();
  case 'history':{
    if(stream.hidden||!['back','forward','reload','scrollLeft','scrollRight'].includes(k))return;
@@ -547,8 +732,8 @@ async function action(a,k){
  case 'stock':return edit({kind:'material',title:k,target:required(k)||1});
  case 'stockEdit':return edit(i,true);
  case 'delete':
- if(confirm(i.base?tr('この項目を非表示にしますか？'):tr('この項目を削除しますか？')))return write(p=>{if(i.base)p.hide[k]=true;else{delete p.items[k];for(const key of Object.keys(p.counts))if(key.startsWith(k+'|'))delete p.counts[key]}},tr('リストから外しました'));break;
- case 'reset':if(confirm(tr('この項目の編集と所持数を初期値に戻しますか？')))return write(p=>delete p.patch[k]);break;
+ if(await confirmAction(i.base?tr('この項目を非表示にしますか？'):tr('この項目を削除しますか？'),i.base?tr('非表示'):tr('削除')))return write(p=>{if(i.base)p.hide[k]=true;else{delete p.items[k];for(const key of Object.keys(p.counts))if(key.startsWith(k+'|'))delete p.counts[key]}},tr('リストから外しました'));break;
+ case 'reset':if(await confirmAction(tr('この項目の編集と所持数を初期値に戻しますか？'),tr('初期値に戻す')))return write(p=>delete p.patch[k]);break;
  case 'unhide':return write(p=>delete p.hide[k]);
  case 'plus':case 'minus':case 'finish':case 'undo':
  clock();if(!active(i)&&['task','exchange','event'].includes(i.kind))throw Error(tr('対象期間外です。'));
@@ -565,10 +750,10 @@ async function action(a,k){
  if(document.documentElement.dataset.offline){
  modal(tr('リンクの確認'),`<p>${tr('外部通信が無効です。')}</p><textarea readonly>${esc(i.url)}</textarea>${btn('copy',tr('コピー'),k)}`);break;
  }
- if(confirm(tr('配信中のタブでこのリンクを開きますか？\n')+url)){await api({op:'open',url});dialog.close();showStream()}break;
+ if(await confirmAction(tr('配信中のタブでこのリンクを開きますか？'),tr('このタブで開く'),url)){await api({op:'open',url});dialog.close();showStream()}break;
  }
  case 'copy':await navigator.clipboard.writeText(i.url);toast(tr('コピーしました'));break;
- case 'use':return modal(tr('配信レイアウト'),profileDetails(s.pack.profile)+btn('activate',tr('適用'),k,'primary'));
+ case 'use':return modal(tr('配信レイアウト'),'<h3>'+esc(s.pack.title)+'</h3>'+profileDetails(s.pack.profile)+btn('activate',tr('適用'),k,'primary'));
  case 'activate':return change(a,{id:k});
  case 'downloadPack':return download(s.pack.id,s.pack);
  case 'design':return design(s);
@@ -577,7 +762,7 @@ async function action(a,k){
  case 'import':return change('import',{...pending,auto:!!$('#auto')?.checked},tr('取り込みました'));
  case 'auto':return change(a,{id:k,auto:!s.auto});
  case 'refresh':toast(tr('確認中…'));return change(a,{id:k},tr('更新結果をご確認ください'));
- case 'rollback':case 'remove':if(confirm(a==='remove'?tr('このテンプレートの項目を一覧から外しますか？ 個人設定は保持します。'):tr('前の版に戻し、自動更新をオフにしますか？')))return change(a,{id:k});break;
+ case 'rollback':case 'remove':if(await confirmAction(a==='remove'?tr('このテンプレートの項目を一覧から外しますか？ 個人設定は保持します。'):tr('前の版に戻し、自動更新をオフにしますか？'),a==='remove'?tr('外す'):tr('前の版に戻す')))return change(a,{id:k});break;
  case 'export':return exportPack();
  case 'backup':return download('rbr-backup-'+day,lib);
  case 'editArea':return regionEditor();
@@ -590,7 +775,7 @@ async function action(a,k){
  case 'toggle':return monitor('toggle',{enabled:!mon.enabled});
  case 'subscribe':return subscribe();
  case 'test':await monitor('test');toast(tr('通知サービスに送信しました'));break;
- case 'unsubscribe':if(confirm(tr('登録済みの通知先を解除しますか？')))return monitor('unsubscribe');break;
+ case 'unsubscribe':if(await confirmAction(tr('登録済みの通知先を解除しますか？'),tr('登録解除')))return monitor('unsubscribe');break;
  }
 }
 document.addEventListener('click',e=>{
@@ -600,7 +785,7 @@ document.addEventListener('click',e=>{
 window.addEventListener('hashchange',()=>{const k=location.hash.slice(1)||'home';if(lib&&k!==page&&Object.hasOwn(labels,k))nav(k)});
 let syncing=false;
 async function sync(){
- if(syncing||saving||dialog.open||document.hidden||monitorBusy)return;
+ if(draft||syncing||saving||confirming||dialog.open||document.hidden||monitorBusy)return;
  syncing=true;
  try{
  const version=monitorVersion;
@@ -612,7 +797,7 @@ async function sync(){
  }
  const rev=lib?.rev,oldDay=day;
  const [v,m]=await Promise.all([api(),api(null,'monitor')]);
- if(saving||dialog.open||rev!==lib?.rev||version!==monitorVersion)return;
+ if(saving||confirming||dialog.open||rev!==lib?.rev||version!==monitorVersion)return;
  lib=v;mon=m;drawMonitor();clock();
  if(v.rev!==rev||day!==oldDay)render();
  else if($('#monitor')){$('#monitor').innerHTML=monitorBlock();preview()}
@@ -621,10 +806,16 @@ async function sync(){
 }
 function intent(v){
  if(!v||Date.now()-v.openedAt>120000||sessionStorage.getItem('notice')===v.id)return;
- sessionStorage.setItem('notice',v.id);showStream();
+ sessionStorage.setItem('notice',v.id);
+ if(v.screen&&v.screen!==screenKey){
+   if(/^(main|[a-f0-9]{16})$/.test(v.screen))location.replace(screenPath(v.screen)+'?view=stream');
+   return;
+ }
+ showStream();
 }
 async function resume(){
  if(document.hidden)return;
+ refreshScreens().catch(()=>{});
  sync();
  if('caches'in window){
  const cache=await caches.open('remote-browser-notification-intent'),r=await cache.match('/play/notification-intent');
@@ -632,15 +823,17 @@ async function resume(){
  }
 }
 if('serviceWorker'in navigator){
- navigator.serviceWorker.register('sw.js?lang='+uiLang).catch(()=>{});
+ navigator.serviceWorker.register('/play/sw.js?lang='+uiLang).catch(()=>{});
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='show-stream')intent(e.data.intent)});
 }
 const route=location.hash.slice(1);
 if(Object.hasOwn(baseLabels,route)||route.startsWith('p:'))page=route;
 document.addEventListener('visibilitychange',()=>run(resume));
 window.addEventListener('focus',()=>run(resume));
+refreshScreens().catch(()=>{});
+setInterval(()=>{if(!document.hidden)refreshScreens().catch(()=>{})},5000);
 sync().then(()=>{
  const q=new URLSearchParams(location.search);
- if(q.get('view')==='stream'){history.replaceState(null,'','/play/');intent({id:q.get('notice')||newID(),openedAt:Date.now()})}
+ if(q.get('view')==='stream'){history.replaceState(null,'',screenPath(screenKey));intent({id:q.get('notice')||newID(),openedAt:Date.now()})}
 });
 setInterval(sync,5000);

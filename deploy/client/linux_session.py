@@ -59,6 +59,10 @@ for _ in range(90):
 else:
     sys.exit(1)
 
+cfg = data.get("settings", {})
+if cfg.get("Width") and cfg.get("Height"):
+    subprocess.run(["/usr/bin/selkies", "resize", f"{cfg['Width']}x{cfg['Height']}"], timeout=8, check=True, stdout=subprocess.DEVNULL)
+
 watch = subprocess.Popen([sys.executable, '-c', data['watch'], str(data["interval"]), json.dumps(data["region"])], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 try:
     if online and data.get('waitForReader'):

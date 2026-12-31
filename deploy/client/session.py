@@ -36,11 +36,10 @@ def selkies_options(cfg):
     fps = cfg["FPS"]
     kbps = cfg["Mbps"] * 1000
     return [
-        "--encoder=" + cfg["Codec"],
         "--use-cpu=" + ("true" if cfg["Encoding"] == "cpu" else "false"),
         f"--framerate={fps}",
-        f"--video-bitrate={kbps}", "--enable-resize=false|locked",
-        "--audio-enabled=" + ("true" if cfg["Audio"] else "false") + "|locked",
+        f"--video-bitrate={kbps}", "--enable-resize=" + ("false" if cfg.get("FixedResolution") else "true") + "|locked",
+        "--audio-enabled=" + ("true" if cfg["Audio"] else "false|locked"),
         "--audio-device-name=output.monitor",
     ]
 
@@ -127,6 +126,7 @@ def run():
                 else:
                     sys.exit(1)
             stage("OPENBOX")
+            subprocess.run([str(base / "venv/bin/selkies"), "resize", f"{cfg['Width']}x{cfg['Height']}"], timeout=8, check=True, stdout=subprocess.DEVNULL)
             launch("openbox")
             alive(1)
             args = ["--ozone-platform=x11", "--no-first-run",

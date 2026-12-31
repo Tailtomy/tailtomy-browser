@@ -32,6 +32,7 @@ var logoSVG []byte
 
 // Management pages also work before setup, with no external asset requests.
 func withLogo(page string) string {
+	page = strings.Replace(page, "</style>", languageCSS+"</style>", 1)
 	return strings.ReplaceAll(page, "{{logo}}", "data:image/svg+xml;base64,"+base64.StdEncoding.EncodeToString(logoSVG))
 }
 
@@ -62,6 +63,11 @@ type action struct {
 	Consent      bool
 }
 type app struct {
+	fleet      *screenFleet
+	instance   *screenRun
+	backendID  string
+	backendURL string
+
 	terminal    *terminal
 	controlKey  string
 	credentials *credential
@@ -151,7 +157,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" && r.URL.Path == "/dashboard.js" {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		io.WriteString(w, localeScript+js)
+		io.WriteString(w, localeScript+`const appVersion = "`+currentVersion+`";`+js)
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Panel")), []byte(a.key)) != 1 {
@@ -168,8 +174,23 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(a.status())
 		return
 	}
-	if r.Method != "POST" || (r.URL.Path != "/action" && r.URL.Path != "/settings" && r.URL.Path != "/configure") || r.Header.Get("Origin") != origin || r.Header.Get("Content-Type") != "application/json" {
+	if r.URL.Path == "/profiles" {
+		a.Lock()
+		f := a.fleet
+		a.Unlock()
+		if f == nil || a.key == "" || (a.current().State != "local" && a.current().State != "shared" && a.current().State != "waiting") {
+			w.WriteHeader(409)
+			return
+		}
+		f.admin(w, r)
+		return
+	}
+	if r.Method != "POST" || (r.URL.Path != "/action" && r.URL.Path != "/settings" && r.URL.Path != "/configure" && r.URL.Path != "/update/check" && r.URL.Path != "/update/apply") || r.Header.Get("Origin") != origin || r.Header.Get("Content-Type") != "application/json" {
 		w.WriteHeader(403)
+		return
+	}
+	if r.URL.Path == "/update/check" || r.URL.Path == "/update/apply" {
+		a.updateRequest(w, r, r.URL.Path == "/update/apply")
 		return
 	}
 	if r.URL.Path == "/configure" {
@@ -375,7 +396,7 @@ func (a *app) waitExit() {
 }
 func (a *app) fail(s string) {
 	a.show(view{State: "error", Message: s})
-	if a.terminal == nil {
+	if a.terminal == nil && a.instance == nil {
 		a.waitExit()
 	}
 }
@@ -389,6 +410,153 @@ func (a *app) start(user string, cfg settings) {
 		}
 		a.credentials = cred
 	}
+	if !a.prepareAudio(cfg) {
+		return
+	}
+	f, err := newFleet(a, user, cfg)
+	if err != nil {
+		a.fail("プロファイルの設定を読み込めません。")
+		return
+	}
+	a.Lock()
+	a.fleet = f
+	a.Unlock()
+	defer f.close()
+	a.show(view{State: "busy", Message: "配信を準備しています。"})
+	f.autoStart()
+	closeGateway, e := a.openGateway("")
+	if e != nil {
+		a.fail("接続用の18770番を使用できません。アプリを終了して再度お試しください。")
+		return
+	}
+	defer closeGateway()
+	a.show(view{State: "local"})
+	var serve *exec.Cmd
+	var ended chan struct{}
+	stop := func() {
+		if serve != nil {
+			serve.Process.Kill()
+			<-ended
+			serve = nil
+			ended = nil
+		}
+	}
+	defer stop()
+	ticker := time.NewTicker(3 * time.Second)
+	defer ticker.Stop()
+	var since time.Time
+	beginShare := func() {
+		if dedicatedSocket() != "" || serve != nil {
+			return
+		}
+		a.show(view{State: "waiting"})
+		if !available() {
+			a.show(view{State: "local", Message: "Tailscale Serve の状態を取得できないか、既存の共有設定があります。自動診断を確認してください。"})
+			return
+		}
+		c := cmd(tsPath(), "serve", "--https=18081", cfg.target())
+		if c.Start() != nil {
+			a.show(view{State: "local", Message: "Tailscaleを起動できません。"})
+			return
+		}
+		serve = c
+		ended = make(chan struct{})
+		since = time.Now()
+		go func(done chan struct{}) { c.Wait(); close(done) }(ended)
+	}
+	// Only once per stream. Explicit stop or loss of Serve never re-enables it.
+	if cfg.AutoShare && dedicatedSocket() == "" {
+		if readyToShare(sharingChecks(context.Background(), false)) {
+			beginShare()
+		} else {
+			a.show(view{State: "local", Message: "自動共有を開始できません。Tailscale の診断を確認し、手動で共有してください。"})
+		}
+	}
+	for {
+		select {
+		case <-ended:
+			stop()
+			a.show(view{State: "local", Message: "共有が終了しました。Tailscale の接続状態と HTTPS の診断結果を確認してください。"})
+		case x := <-a.actions:
+			switch x.Op {
+			case "exit":
+				a.show(view{State: "closing"})
+				return
+			case "stop":
+				stop()
+				a.show(view{State: "local"})
+			case "share":
+				if x.Consent {
+					beginShare()
+				}
+			}
+		case <-ticker.C:
+			if serve == nil {
+				continue
+			}
+			b, e := cmd(tsPath(), "serve", "status", "--json").Output()
+			url := endpointFor(b, cfg.target())
+			if e != nil || url == "" {
+				a.show(view{State: "waiting"})
+				if time.Since(since) > 30*time.Second {
+					stop()
+					a.show(view{State: "local", Message: "接続先を確認できず共有を中止しました。TailscaleのHTTPS設定を確認してください。"})
+				}
+				continue
+			}
+			since = time.Now()
+			if a.current().URL != url {
+				a.show(view{State: "shared", URL: url, QR: qr(url + "play/")})
+			}
+		}
+	}
+}
+func main() {
+	if updateChild() || commandLine() {
+		return
+	}
+	configurePlatform()
+	defer cleanupLauncher()
+	html = strings.NewReplacer("{{phoneQR}}", qr("https://tailscale.com/download"), "{{platform}}", platformName, "{{startInfo}}", startInfo, "{{setupInfo}}", setupInfo).Replace(html)
+	var key [32]byte
+	if _, err := rand.Read(key[:]); err != nil {
+		return
+	}
+	a := &app{key: hex.EncodeToString(key[:]), actions: make(chan action), done: make(chan struct{}), v: view{State: "busy", Message: "実行環境を確認しています。"}}
+	if reopen(origin + "/#" + a.key) {
+		return
+	}
+	l, err := net.Listen("tcp", host)
+	if err != nil {
+		alert("管理画面用の 127.0.0.1:18769 を使用できません。既に起動中の画面がないか確認してください。")
+		return
+	}
+	path := ""
+	if dir, e := os.UserConfigDir(); e == nil {
+		path = filepath.Join(dir, configDir, "stream.json")
+	}
+	a.loadSettings(path)
+	if path != "" {
+		defer a.enableControl()()
+	}
+	a.initConsent()
+	if a.needsConsent() && platformName == "LINUX" {
+		fmt.Println(msg("画面がない場合は別の端末で ./tailtomy-browser consent を実行してください。", "Without a display, run ./tailtomy-browser consent in another terminal."))
+	}
+	s := http.Server{Handler: a, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
+	go s.Serve(l)
+	if !launchDashboard(origin+"/#"+a.key, a.needsConsent() || a.status().Saved.OpenDashboard) {
+		alert("既定のブラウザを開けませんでした。")
+		return
+	}
+	a.watchExit()
+	go a.run()
+	<-a.done
+	time.Sleep(500 * time.Millisecond)
+	s.Close()
+}
+
+func (a *app) runScreen(user string, cfg settings) {
 	password, e := randomSecret()
 	if e != nil {
 		a.fail("配信用の一時認証を準備できません。")
@@ -401,6 +569,12 @@ func (a *app) start(user string, cfg settings) {
 		return
 	}
 	defer p.close()
+	p.screen = a.instance.id
+	p.offline = !cfg.Online
+	if err := a.instance.fleet.usePushKey(p); err != nil {
+		a.fail("通知設定を読み込めません。")
+		return
+	}
 
 	l, err := p.load()
 	if err != nil {
@@ -490,15 +664,17 @@ func (a *app) start(user string, cfg settings) {
 		a.fail("仮想画面の起動がタイムアウトしました。")
 		return
 	}
-	for i := 0; i < 10 && !protected(); i++ {
+	for i := 0; i < 10 && !a.protected(); i++ {
 		time.Sleep(400 * time.Millisecond)
 	}
-	if !protected() {
+	if !a.protected() {
 		input.Close()
 		a.fail("配信サーバーの応答を確認できません。")
 		return
 	}
 	{
+		p.width, p.height = cfg.Width, cfg.Height
+		p.fixedResolution = cfg.FixedResolution
 		a.player = p
 		sendTab := func(key, target string) func(string) error {
 			return func(id string) error {
@@ -516,7 +692,7 @@ func (a *app) start(user string, cfg settings) {
 			return reader.current(ctx, sendTab("", ""))
 		}
 		p.navigate = func(ctx context.Context, raw string) error {
-			if !navigationEnabled() || !webAddress(raw) {
+			if !cfg.Online || !webAddress(raw) {
 				return os.ErrInvalid
 			}
 			_, err := reader.exchange(ctx, true, sendTab("open", raw))
@@ -530,7 +706,7 @@ func (a *app) start(user string, cfg settings) {
 			return err
 		}
 		// Navigate once before exposing the player. Reconnecting must never reset a tab.
-		if cfg.StartURL != "" && navigationEnabled() {
+		if cfg.StartURL != "" && cfg.Online {
 			if err := p.navigate(context.Background(), cfg.StartURL); err != nil {
 				a.Lock()
 				a.warning = "起動ページを開けませんでした。専用拡張の有効化を確認してください。"
@@ -543,150 +719,24 @@ func (a *app) start(user string, cfg settings) {
 		}
 		go p.schedule()
 		go p.collect(samples)
-		closeGateway, e := a.openGateway(password)
-		if e != nil {
-			input.Close()
-			a.fail("接続用の18770番を使用できません。アプリを終了して再度お試しください。")
-			return
-		}
-		defer closeGateway()
-	}
-	password = ""
-	a.show(view{State: "local"})
-	var serve *exec.Cmd
-	var ended chan struct{}
-	stop := func() {
-		if serve != nil {
-			serve.Process.Kill()
-			<-ended
-			serve = nil
-			ended = nil
-		}
-	}
-	defer stop()
-	ticker := time.NewTicker(3 * time.Second)
-	defer ticker.Stop()
-	var since time.Time
-	beginShare := func() {
-		if dedicatedSocket() != "" || serve != nil {
-			return
-		}
-		a.show(view{State: "waiting"})
-		if !available() {
-			a.show(view{State: "local", Message: "Tailscale Serve の状態を取得できないか、既存の共有設定があります。自動診断を確認してください。"})
-			return
-		}
-		if !protected() {
-			a.show(view{State: "local", Message: "PC内の配信認証を確認できないため共有を開始しませんでした。"})
-			return
-		}
-		c := cmd(tsPath(), "serve", "--https=18081", cfg.target())
-		if c.Start() != nil {
-			a.show(view{State: "local", Message: "Tailscaleを起動できません。"})
-			return
-		}
-		serve = c
-		ended = make(chan struct{})
-		since = time.Now()
-		go func(done chan struct{}) { c.Wait(); close(done) }(ended)
-	}
-	// Only once per stream. Explicit stop or loss of Serve never re-enables it.
-	if cfg.AutoShare && dedicatedSocket() == "" {
-		if readyToShare(sharingChecks(context.Background(), false)) {
-			beginShare()
-		} else {
-			a.show(view{State: "local", Message: "自動共有を開始できません。Tailscale の診断を確認し、手動で共有してください。"})
-		}
-	}
-	for {
-		select {
-		case <-finished:
-			stop()
-			a.fail("配信が終了したため、共有を停止しました。")
-			return
-		case <-ended:
-			stop()
-			a.show(view{State: "local", Message: "共有が終了しました。Tailscale の接続状態と HTTPS の診断結果を確認してください。"})
-		case x := <-a.actions:
-			switch x.Op {
-			case "exit":
-				a.show(view{State: "closing"})
+
+		a.instance.publish(a, p, password)
+		defer a.instance.withdraw()
+		tick := time.NewTicker(3 * time.Second)
+		defer tick.Stop()
+		for {
+			select {
+			case <-finished:
+				a.fail("配信が終了しました。")
 				return
-			case "stop":
-				stop()
-				a.show(view{State: "local"})
-			case "share":
-				if x.Consent {
-					beginShare()
+			case <-a.instance.stop:
+				return
+			case <-tick.C:
+				if !a.protected() {
+					a.fail("配信の認証を確認できません。")
+					return
 				}
-			}
-		case <-ticker.C:
-			if serve == nil {
-				continue
-			}
-			if !protected() {
-				stop()
-				a.show(view{State: "local", Message: "認証を確認できないため共有を停止しました。"})
-				continue
-			}
-			b, e := cmd(tsPath(), "serve", "status", "--json").Output()
-			url := endpointFor(b, cfg.target())
-			if e != nil || url == "" {
-				a.show(view{State: "waiting"})
-				if time.Since(since) > 30*time.Second {
-					stop()
-					a.show(view{State: "local", Message: "接続先を確認できず共有を中止しました。TailscaleのHTTPS設定を確認してください。"})
-				}
-				continue
-			}
-			since = time.Now()
-			if a.current().URL != url {
-				a.show(view{State: "shared", URL: url, QR: qr(url + "play/")})
 			}
 		}
 	}
-}
-func main() {
-	if commandLine() {
-		return
-	}
-	configurePlatform()
-	defer cleanupLauncher()
-	html = strings.NewReplacer("{{phoneQR}}", qr("https://tailscale.com/download"), "{{platform}}", platformName, "{{startInfo}}", startInfo, "{{setupInfo}}", setupInfo).Replace(html)
-	var key [32]byte
-	if _, err := rand.Read(key[:]); err != nil {
-		return
-	}
-	a := &app{key: hex.EncodeToString(key[:]), actions: make(chan action), done: make(chan struct{}), v: view{State: "busy", Message: "実行環境を確認しています。"}}
-	if reopen(origin + "/#" + a.key) {
-		return
-	}
-	l, err := net.Listen("tcp", host)
-	if err != nil {
-		alert("管理画面用の 127.0.0.1:18769 を使用できません。既に起動中の画面がないか確認してください。")
-		return
-	}
-	path := ""
-	if dir, e := os.UserConfigDir(); e == nil {
-		path = filepath.Join(dir, configDir, "stream.json")
-	}
-	a.loadSettings(path)
-	if path != "" {
-		defer a.enableControl()()
-	}
-	a.initConsent()
-	if a.needsConsent() && platformName == "LINUX" {
-		fmt.Println(msg("画面がない場合は別の端末で ./tailtomy-browser consent を実行してください。", "Without a display, run ./tailtomy-browser consent in another terminal."))
-	}
-	s := http.Server{Handler: a, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
-	go s.Serve(l)
-	if !launchDashboard(origin+"/#"+a.key, a.needsConsent() || a.status().Saved.OpenDashboard) {
-		alert("既定のブラウザを開けませんでした。")
-		return
-	}
-	a.watchExit()
-	go a.run()
-	<-a.done
-	time.Sleep(500 * time.Millisecond)
-	s.Close()
 }

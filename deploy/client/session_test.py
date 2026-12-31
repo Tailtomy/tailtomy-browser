@@ -2,10 +2,25 @@ import socket
 import tempfile
 import unittest
 from pathlib import Path
-from session import display_flag, profile_busy
+from session import display_flag, profile_busy, selkies_options
 
 
 class ProfileTest(unittest.TestCase):
+    def test_automatic_encoder(self):
+        for codec in ("auto", "h264enc"):
+            options = selkies_options(dict(FPS=60, Mbps=8, Codec=codec, Encoding="auto", Audio=True))
+            self.assertFalse(any(arg.startswith("--encoder=") for arg in options))
+            self.assertIn("--use-cpu=false", options)
+            self.assertIn("--framerate=60", options)
+
+    def test_fixed_display(self):
+        options = selkies_options(dict(FPS=30, Mbps=3, Codec="h264", Encoding="cpu", Audio=False))
+        self.assertIn("--enable-resize=true|locked", options)
+        self.assertIn("--audio-enabled=false|locked", options)
+        self.assertIn("--audio-enabled=true", selkies_options(dict(FPS=30, Mbps=3, Codec="h264", Encoding="cpu", Audio=True)))
+        fixed = selkies_options(dict(FPS=30, Mbps=3, Codec="h264", Encoding="cpu", Audio=False, FixedResolution=True))
+        self.assertIn("--enable-resize=false|locked", fixed)
+
     def test_display_mode(self):
         self.assertEqual(display_flag({}), "--kiosk")
         self.assertEqual(display_flag({"BrowserMode": "kiosk"}), "--kiosk")

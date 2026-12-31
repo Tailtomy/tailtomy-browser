@@ -30,7 +30,7 @@ profile:
   region: {left: 0, top: 0, right: 100, bottom: 50, matchPercent: 75}
 ```
 
-- `profile.name` 必須 / required for layouts. `position` is top, bottom or hidden. Optional buttons also include scrollLeft and scrollRight. ホームとメニューは固定 / Home and menu remain available.
+- `profile.name` は旧版・共有サイトとの互換用です。v0.2.0-beta.1 からアプリへの取り込み時には省略できます。表示には `title` を使います。 / Optional on import from v0.2.0-beta.1. The app displays `title` and retains or fills in `profile.name` for older clients and the sharing site. `position` is top, bottom or hidden. Saved device layouts take precedence. Enable scrollLeft and scrollRight in Stream settings. 端末で保存した配信画面の設定が優先されます。左右スクロールは設定から有効にできます。 ホームとメニューは固定 / Home and menu remain available.
 - `startUrl` はPCで起動先にテンプレートを選んだときのみ使用 / opt in on the PC for the next start. `shortcuts` accepts up to 12 label/url pairs. HTTP(S) only. Linux requires external access enabled.
 - `labels` で名称変更、`hidden` で非表示 / rename or hide task, growth, exchange, material, event, bookmark. `categories` and `stages` provide choices. `items` is optional for layouts. See sample.json for list entries.
 - `region` は上記5項目 / integer coordinates 0–100, minimum width and height 10%, matchPercent 1–100. Defaults to full screen at 75%. `intervalSeconds` 2–60, `frameCount` 2–12, `message` notification text, `dailyResetHour` 0–23 JST.

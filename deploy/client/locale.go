@@ -8,6 +8,9 @@ import (
 //go:embed en.json
 var englishJSON string
 
+//go:embed language.css
+var languageCSS string
+
 //go:embed locale.js
 var localeJS string
 

@@ -19,6 +19,8 @@ func TestAuthUpgrade(t *testing.T) {
 	a := &app{}
 	a.loadSettings(path)
 	legacy := presets[0]
+	legacy.Audio = false
+	legacy.Encoding = "cpu"
 	legacy.AuthMode = "password"
 	if a.saved != legacy {
 		t.Fatal("v7 migration")

@@ -258,3 +258,16 @@ func TestFooterPreferences(t *testing.T) {
 		t.Fatal("missing new default")
 	}
 }
+
+func TestLayoutNameCompatibility(t *testing.T) {
+	for _, tt := range []struct{ src, want string }{
+		{`{"schema":1,"id":"example","title":"Template","revision":1,"profile":{}}`, "Template"},
+		{"schema: 1\nid: example\ntitle: Template\nrevision: 1\nprofile:\n  position: bottom\n", "Template"},
+		{`{"schema":1,"id":"example","title":"Template","revision":1,"profile":{"name":"Legacy"}}`, "Legacy"},
+	} {
+		p, e := parsePack([]byte(tt.src))
+		if e != nil || p.Profile == nil || p.Profile.Name != tt.want || !validPack(p) {
+			t.Fatal(tt.want, e)
+		}
+	}
+}

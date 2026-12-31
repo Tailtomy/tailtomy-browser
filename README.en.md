@@ -6,7 +6,7 @@ Run a dedicated browser on your Windows or Linux PC and control it from a phone 
 
 **[Official website](https://tailtomy.com/en/browser/) · [Template library](https://tailtomy.com/en/browser/templates/)**
 
-**v0.1.0-beta.3** · Windows 11 x64 / Linux x86-64 · [日本語](README.md) · [Windows setup](deploy/windows/README.en.txt) · [Linux setup](deploy/linux/README.en.txt) · [Build](BUILD.md) · [Security](SECURITY.md) · [Stream layouts](TEMPLATES.md)
+**v0.2.0-beta.1** · Windows 11 x64 / Linux x86-64 · [日本語](README.md) · [Windows setup](deploy/windows/README.en.txt) · [Linux setup](deploy/linux/README.en.txt) · [Build](BUILD.md) · [Security](SECURITY.md) · [Stream layouts](TEMPLATES.md)
 
 <p align="center">
   <a href="docs/images/home-en.png"><img src="docs/images/home-en.png" width="31%" alt="Home with a stream preview and monitoring status"></a>
@@ -21,6 +21,10 @@ Preview the session on the home screen, tap to take control, and track tasks in 
 **[Download for Windows or Linux](https://github.com/Tailtomy/tailtomy-browser/releases)**
 
 The streamed browser now defaults to kiosk mode. Choose standard fullscreen under **Stream settings → Display mode** on the host PC or in [stream.json](SETTINGS.md).
+
+## Multiple browsers
+
+Add a profile under **Manage profiles** on the host PC. When two or more profiles are running, tap the name on the home screen or ⇄ in the stream to switch. The previous browser keeps running on the host. Anyone with player access can use every running profile. [Startup and storage](SETTINGS.md#profiles)
 
 ## Before you begin
 
@@ -41,12 +45,22 @@ Keep the terminal open while streaming. Press `Ctrl+C` to stop. See [settings an
 
 ## Downloads
 
-Open **Assets** for `v0.1.0-beta.3` on [GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) and choose the file for your OS. GitHub’s “Source code” archives do not include the executables.
+Open **Assets** for `v0.2.0-beta.1` on [GitHub Releases](https://github.com/Tailtomy/tailtomy-browser/releases) and choose the file for your OS. GitHub’s “Source code” archives do not include the executables.
 
-- Windows: `tailtomy-browser-v0.1.0-beta.3-windows-x64.zip`
-- Linux: `tailtomy-browser-v0.1.0-beta.3-linux-x64.tar.gz`
+- Windows: `tailtomy-browser-v0.2.0-beta.1-windows-x64.zip`
+- Linux: `tailtomy-browser-v0.2.0-beta.1-linux-x64.tar.gz`
 
 Start with `README.txt` or `README.en.txt` in the extracted archive. The app selects a language from your browser settings and provides a manual language switch. Japanese and English Tailscale guides are included.
+
+## Application updates
+
+From v0.2.0-beta.1, choose **Check for updates** on the PC dashboard to review and install releases. The CLI supports `update check` and `update apply --yes`. Applying ends all streams and sharing. [Backup and recovery](SETTINGS.md#app-updates)
+
+## Upgrading from v0.1.0-beta.3
+
+Export your records under **More → Backup**, quit the old app and back up the settings directory. Extract the new build into a separate folder and run it as the same OS user. **Main** keeps the existing browser and progress. Keep your existing settings files when upgrading.
+
+Existing audio-off and CPU-only settings are preserved. To enable audio, quit the app and set `Audio` to `true` in `stream.json`. See [host CLI and configuration examples](SETTINGS.md#profile-cli).
 
 ## First connection
 
@@ -62,6 +76,8 @@ Use the English / 日本語 button in the header. Each browser origin remembers 
 ## Features
 
 - Add, remove and reorder pages in a template. Use the same feature for separate lists such as daily and weekly tasks. [Example](deploy/client/play/pages.en.yaml)
+- Browser audio is on by default. Use the speaker next to the monitor in the Selkies sidebar to stop or resume reception. Your browser remembers this choice separately for each profile until you clear site data. Each profile starts with your previous shared preference, or with audio on if none was saved. The microphone stays disabled. An existing "Audio": false in stream.json keeps audio off. To enable it, stop the app, set Audio to true and restart.
+- Use **More → Stream settings** to save separate portrait and landscape controls. With rotation lock off, turn your device to switch resolution and toolbar layout automatically. For a fixed resolution, edit [profiles.json](SETTINGS.md). Use **…** for toolbar position and **☆** for bookmarks and shortcuts.
 - Choose and reorder up to three pages in **More → Bottom bar settings**. Your choices carry over when a template update keeps the same page IDs.
 - View and manually control a dedicated browser, with navigation and bookmarks
 - Templates for browser names, home screens, shortcuts, and monitoring settings

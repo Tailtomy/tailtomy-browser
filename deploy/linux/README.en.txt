@@ -1,4 +1,4 @@
-Tailtomy Browser Linux v0.1.0-beta.3
+Tailtomy Browser Linux v0.2.0-beta.1
 
 The streamed browser defaults to kiosk mode. To access tabs or the address bar, select Standard fullscreen (F11) under Stream settings → Display mode or set BrowserMode to "fullscreen" in stream.json, then restart the stream. To type an address, first leave fullscreen with F11 and check that the address bar is focused before pasting. Press F11 again to return.
 
@@ -53,6 +53,7 @@ Requirements and recovery
 • The browser is offline by default. To reach public websites, enable and save internet access in Stream settings. A temporary container with NET_ADMIN sets LAN, host and Tailscale restrictions in the dedicated network namespace. The host firewall is unchanged. Restart the stream if your network changes. Notifications and template updates run separately on the host.
 • Optional sharing requires /usr/bin/tailscale on the host with Serve permission. Existing Serve settings are not replaced. Use password authentication on shared networks. Tailscale-only mode allows all devices permitted on TCP 18081 to control the stream and data.
 • Back up via More → Backup. Exit before upgrading or removing the extracted directory. Run only one version at a time. Settings, records and notification keys stay in $XDG_CONFIG_HOME/remote-browser-linux-trial (normally ~/.config/remote-browser-linux-trial). The rootless Docker volume remote-browser-linux-trial-profile-v10 retains the browser profile. Keep both private. Never delete an existing container or volume to resolve a startup conflict without identifying its owner and backing up.
+• Upgrading from beta.3 keeps existing settings and saved data. While the app is running, use `./tailtomy-browser profile list` to check profile status and `./tailtomy-browser profile help` for profile commands. See SETTINGS.md for details.
 
 Player
 • The home icon returns to the player. Use the star to save the active URL and the menu to open a URL or move or hide the toolbar. Do not save authentication codes or private URLs.
@@ -60,3 +61,12 @@ Player
 • For Web Push, add the shared /play/ page to the iPhone Home Screen in Safari, open the icon, go to More → Alerts and allow notifications. Only the last registered device is used. By default, the full screen is sampled every five seconds for the preview, even with monitoring off. A notification indicates little change across four samples after activity. It does not infer what happened on the page. Stop sharing does not stop monitoring.
 
 Layout templates • See TEMPLATES.md and layout.yaml.
+
+Browser audio is on by default. Use the speaker next to the monitor in the Selkies sidebar to stop or resume reception. Audio preference is saved in the device's browser separately for each profile. The first use carries forward the previous shared preference, and defaults to on when none exists. An existing Audio: false in stream.json keeps audio off. The microphone stays disabled.
+
+Application updates (from v0.2.0-beta.1)
+On the PC dashboard, choose Check for updates, then Update and restart.
+Applying ends all streams and sharing. For console mode, run start again.
+Back up data first. See SETTINGS.md for recovery instructions.
+  ./tailtomy-browser update check
+  ./tailtomy-browser update apply --yes

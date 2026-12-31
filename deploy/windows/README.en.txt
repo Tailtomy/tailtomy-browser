@@ -1,4 +1,4 @@
-Tailtomy Browser Windows v0.1.0-beta.3
+Tailtomy Browser Windows v0.2.0-beta.1
 
 The streamed browser defaults to kiosk mode. To access tabs or the address bar, select Standard fullscreen (F11) under Stream settings → Display mode or set BrowserMode to "fullscreen" in stream.json, then restart the stream. To type an address, first leave fullscreen with F11 and check that the address bar is focused before pasting. Press F11 again to return.
 
@@ -43,7 +43,10 @@ Setup and recovery
 • Start the exe as a standard Windows user. The dashboard may offer WSL installation. If prompted, restart Windows and reopen the same exe. This will not register the app for automatic startup.
 • An existing WSL 2 Ubuntu-24.04 takes precedence. Setup may install missing packages there with Ubuntu root privileges and add the Google update repository. If missing, you can create a separate Ubuntu instance called remote-browser with the standard user rbr. Keep its %USERPROFILE%\.cloud-init\remote-browser.user-data file. The installer does not convert WSL 1.
 • The default streaming ID is rbr. Use 1–64 ASCII letters, digits or . _ @ - for the ID. Choose a new streaming password of 12–128 printable ASCII characters without spaces. The app stores the ID and mode, never the password.
-• Changes to the presets, FPS, codec and startup page apply on the next stream. Try Light, H.264 and CPU if you see no video. VP9, AV1 and audio are experimental. The microphone is disabled.
+• Streaming FPS is shared by all profiles. Choose a codec supported by the device under Video settings while streaming. New settings use automatic encoding (GPU when available, otherwise CPU). Existing CPU settings are kept.
+• Resolution follows the player viewport by default. To lock it, quit the app and set FixedResolution for that profile in %APPDATA%\remote-browser\profiles.json. See SETTINGS.md for details.
+• While the app is running, use `.\TailtomyBrowser-cli.exe profile list` to check profile status and `.\TailtomyBrowser-cli.exe profile help` for profile commands. See SETTINGS.md for details.
+• Upgrading from beta.3 keeps existing settings and saved data. Stream settings are in %APPDATA%\remote-browser\stream.json. Passwords are not stored.
 • Public websites are accessible. The dedicated Chrome network blocks LAN, host, Tailscale internal addresses and outbound IPv6. Local file access and app connections such as Web Push and template downloads are separate. Restart streaming after changing networks.
 • Local ports 18768–18770 must stay private. Use Windows Tailscale at its standard location. No need to install it inside WSL. Ask the network administrator about TCP 18081 only if existing policy blocks your phone. Never reset other Serve settings.
 • Back up player records under More → Backup, then exit and privately copy %APPDATA%\remote-browser before upgrading. It contains stream.json, player.sqlite and notification keys. The browser profile and Selkies stay in Ubuntu under ~/.local/share/remote-browser-trial. JSON backups contain URLs and notes but not login cookies or notification keys.
@@ -55,3 +58,12 @@ Player
 • For Web Push, add the shared /play/ page to the iPhone Home Screen in Safari, open the icon, go to More → Alerts and allow notifications. Only the last registered device is used. By default, the full screen is sampled every five seconds for the preview, even with monitoring off. A notification indicates little change across four samples after activity. It does not infer what happened on the page. Stop sharing does not stop monitoring.
 
 Layout templates • See TEMPLATES.md and layout.yaml.
+
+Browser audio is on by default. Use the speaker next to the monitor in the Selkies sidebar to stop or resume reception. Audio preference is saved in the device's browser separately for each profile. The first use carries forward the previous shared preference, and defaults to on when none exists. An existing Audio: false in stream.json keeps audio off. The microphone stays disabled.
+
+Application updates (from v0.2.0-beta.1)
+On the PC dashboard, choose Check for updates, then Update and restart.
+Applying ends all streams and sharing. For console mode, run start again.
+Back up data first. See SETTINGS.md for recovery instructions.
+  .\TailtomyBrowser-cli.exe update check
+  .\TailtomyBrowser-cli.exe update apply --yes

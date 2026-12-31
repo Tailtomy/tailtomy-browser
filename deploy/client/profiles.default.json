@@ -1,0 +1,11 @@
+[
+  {
+    "ID": "main",
+    "Name": "Main",
+    "Auto": true,
+    "Offline": false,
+    "FixedResolution": false,
+    "Width": 0,
+    "Height": 0
+  }
+]

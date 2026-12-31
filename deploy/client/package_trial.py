@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 source = Path(__file__).resolve().parent
-version = 'v0.1.0-beta.3'
+version = (source / 'version.txt').read_text().strip()
 out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else source.parents[1] / 'dist'
 
 
@@ -69,7 +69,10 @@ def package(folder, target):
         allowed.add("TailtomyBrowser-cli.exe")
     shutil.copyfile(source / "stream.example.json", folder / "stream.example.json")
     shutil.copyfile(source.parents[1] / "SETTINGS.md", folder / "SETTINGS.md")
-    allowed.update(["stream.example.json", "SETTINGS.md"])
+    shutil.copyfile(source / "profiles.example.json", folder / "profiles.example.json")
+    shutil.copyfile(source / "profiles.default.json", folder / "profiles.default.json")
+    shutil.copyfile(source / "stream.example.json", folder / "stream.default.json")
+    allowed.update(["stream.default.json", "profiles.default.json", "stream.example.json", "profiles.example.json", "SETTINGS.md"])
     if not windows:
         shutil.copyfile(source.parent / "linux/setup-ubuntu.sh", folder / "setup-ubuntu.sh")
         allowed.add("setup-ubuntu.sh")
