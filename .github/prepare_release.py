@@ -16,7 +16,7 @@ if os.getenv("GITHUB_REF_TYPE") == "tag" and os.getenv("GITHUB_REF_NAME") != ver
     raise SystemExit("Tag does not match the package version")
 
 title, body = (root / "RELEASE.md").read_text().split("\n", 1)
-if not title.startswith(f"Tailtomy Browser {version} ") or "## SHA-256" in body:
+if title != f"Tailtomy Browser {version}" or "## SHA-256" in body:
     raise SystemExit("Check RELEASE.md title and remove hard-coded checksums")
 files = [f"tailtomy-browser-{version}-{s}" for s in ("linux-x64.tar.gz", "windows-x64.zip")]
 expected = set(files + [f + ".sha256" for f in files])

@@ -1,34 +1,54 @@
-Tailtomy Browser v0.2.0-beta.1 — Windows / Linux · 日本語 / English
+Tailtomy Browser v0.2.0-beta.1
 
 ## 🇯🇵 日本語
 
-### 新機能
-- 複数のブラウザを同時に起動し、スマホから切り替えられます。切り替え前のブラウザもPC上で動き続けます。
-- 端末の向きに合わせて配信解像度と操作バーが切り替わります。ボタンの表示と順序は縦・横別に設定できます。
-- 音声のオン・オフを端末とプロファイルごとに記憶します。映像コーデックは自動選択され、配信中にも変更できます。
-- PCの管理画面とCLIからプロファイルを追加・編集・起動・停止・登録解除できます。
-- 次回からPC管理画面とCLIで更新を確認・適用できます。適用時は全配信と共有が終了します。
+**🎉 Tailtomy Browser が v0.2 になりました！**
 
-### 修正
-- PC管理画面とクライアントのヘッダーを統一しました。配信が1件のときはクライアントのヘッダーにプロファイル名が表示されます。
-- iPhoneでブックマークやURLの確認画面を閉じた後、映像が止まる問題を修正しました。
+ひとつのブラウザでゲームを動かしたまま、もうひとつで別のゲームや攻略情報を開く。そんな使い方が、スマホからの切り替えだけでできるようになりました。ベータ版を試してくださった皆さん、ありがとうございます！
 
-更新前にバックアップを取り、旧版を終了してください。既存のデータはMainが引き継ぎ、音声オフの設定も維持されます。共有中は接続を許可した端末からすべての稼働中プロファイルを操作できます。
+### 複数のブラウザを、ひとつのスマホから
+- PCの「接続管理 → プロファイル管理」でブラウザを追加できます。ログイン状態、テンプレート、日課の進捗、監視設定はプロファイルごとに保存されます。
+- ホームのプロファイル名か配信中の「⇄」で切り替えられます。切り替え前のブラウザもPCで動き続けます。
+- 追加したプロファイルは標準で自動起動します。PCの管理画面とCLIで、個別の起動・停止・編集・登録解除ができます。
+
+### スマホでの使い勝手を改善
+- 端末の回転ロックを解除して横にすると、配信解像度と操作バーが自動で切り替わります。
+- 「その他 → 配信画面の設定」で縦・横別にボタンの表示と順序を変更できます。ブックマークは「☆」から開けます。常時表示のバーは標準でオフです。
+- ブラウザ音声は新規導入時にオンです。Selkiesのサイドメニューのスピーカーで切り替えると、端末・プロファイルごとに記憶します。
+- 映像コーデックを自動選択し、配信中にも利用可能な方式へ変更できます。
+- PCとスマホのヘッダーをそろえ、言語切り替えを見直しました。配信が1件でもスマホ側にプロファイル名が表示されます。テンプレート作成時に別のレイアウト名を入力する必要もなくなりました。
+
+### 更新と不具合修正
+- 次回からPC管理画面とCLI（`update check` / `update apply --yes`）で更新できます。適用時はすべての配信と共有が終了します。
+- 共通の配信設定と複数プロファイルの初期設定ファイル・記入例を同梱しました。
+- iPhoneでブックマークやURLの確認画面を閉じた後、タップするまで映像が止まる問題を修正しました。
+
+**旧版からの更新**　今回はバックアップを取って旧版を終了し、新版を別フォルダーへ展開してください。既存のデータは Main が引き継ぎ、音声オフの設定も維持されます。共有を許可した端末からはすべての稼働中プロファイルを操作できます。
 
 ## 🇺🇸 English
 
-### New
-- Run multiple browsers at once and switch between them on your phone. The previous browser keeps running on your PC.
-- The stream and toolbar adapt to device rotation. Choose and arrange buttons separately for portrait and landscape.
-- Audio preferences are saved per device and profile. Video codecs are selected automatically and can be changed while streaming.
-- Add, edit, start, stop or unregister profiles from the host dashboard or CLI.
-- Check for and install future releases from the PC dashboard or CLI. Applying an update ends all streams and sharing.
+**🎉 Tailtomy Browser v0.2 is here!**
 
-### Fixed
-- The PC dashboard and player now use matching headers. When only one profile is running, its name appears in the player header.
-- Fixed a video freeze on iPhone after closing bookmark or URL confirmation dialogs.
+Keep a game running in one browser while you open a second game or check a guide in another. You can now switch between them right from your phone. Thanks to everyone who tried the beta and shared feedback!
 
-Back up your data and quit the old version before upgrading. Main keeps your existing data. Audio stays off if previously disabled. Authorized devices can control every running profile while sharing.
+### Multiple browsers, one phone
+- Add browsers under **Manage profiles** on your PC. Each keeps its own sign-ins, templates, daily progress and monitoring settings.
+- Tap the profile name on Home or **⇄** while streaming. The previous browser keeps running on your PC.
+- New profiles start automatically by default. Start, stop, edit or unregister them individually from the PC dashboard or CLI.
+
+### A better fit for your phone
+- With rotation lock off, the stream resolution and toolbar adapt when you turn your phone.
+- Choose and arrange buttons separately for portrait and landscape in the stream settings under **More**. Open bookmarks with **☆**. The bookmark strip is hidden by default.
+- Browser audio is on for new installations. The speaker toggle in the Selkies sidebar remembers your choice for each device and profile.
+- Video codecs are selected automatically. You can switch between available codecs while streaming.
+- The dashboard and player now share a header design and a new language switcher. The player shows the profile name even when only one browser is running. You no longer need a separate layout name when creating a template.
+
+### Updates and fixes
+- Install future releases from the PC dashboard or CLI (`update check` / `update apply --yes`). Applying an update ends all streams and sharing.
+- Both downloads include defaults and examples for shared stream settings and multiple profiles.
+- Fixed an iPhone issue where video froze after a bookmark or URL confirmation until you tapped the screen.
+
+**Upgrading from an earlier version**　Back up your data, quit the old app and extract this release into a separate folder. Main keeps your existing data. Audio stays off if previously disabled. Devices allowed to connect can control every running profile while sharing.
 
 ---
 
